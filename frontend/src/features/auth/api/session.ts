@@ -13,3 +13,8 @@ export async function register(input: RegisterInput) {
   const { data } = await api.post<Session>('/auth/register', input);
   setSession(data);
 }
+
+export async function demoLogIn(role: 'USER' | 'ADMIN') {
+  const { data } = await api.post<Session>('/auth/demo', { role });
+  setSession(data);
+}

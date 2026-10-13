@@ -6,7 +6,7 @@ import { Button, Field, IconButton, Input, Problem } from '../../../components/u
 import { Brand } from '../../../layouts/Shell';
 import { apiError } from '../../../lib/api';
 import { useAuth } from '../../../store/auth';
-import { logIn, register } from '../api/session';
+import { demoLogIn, logIn, register } from '../api/session';
 import '../auth.css';
 
 type ErrorFields = { name?: string; email?: string; password?: string };
@@ -50,6 +50,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [errors, setErrors] = useState<ErrorFields>({});
   const [problem, setProblem] = useState('');
   const [pending, setPending] = useState(false);
+  const [pendingDemo, setPendingDemo] = useState<'USER' | 'ADMIN' | null>(null);
   const action = isRegister ? 'Create account' : 'Log in';
 
   useEffect(() => {
@@ -94,6 +95,24 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     }
   }
 
+  async function runDemo(role: 'USER' | 'ADMIN') {
+    if (submitting.current) return;
+    setProblem('');
+    setErrors({});
+    submitting.current = true;
+    setPending(true);
+    setPendingDemo(role);
+    try {
+      await demoLogIn(role);
+    } catch (reason) {
+      setProblem(apiError(reason, 'Could not log in. Please try again.'));
+    } finally {
+      submitting.current = false;
+      setPending(false);
+      setPendingDemo(null);
+    }
+  }
+
   const nameId = formId + '-name';
   const emailId = formId + '-email';
   const passwordId = formId + '-password';
@@ -134,8 +153,21 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 {isRegister && !errors.password && <p className="afterlight-auth-hint" id={passwordHintId}>Use at least 12 characters.</p>}
               </Field>
               {problem && <Problem>{problem}</Problem>}
-              <Button type="submit" pending={pending}>{action}{!pending && <ArrowRight size={18} aria-hidden="true" />}</Button>
+              <Button type="submit" pending={pending && !pendingDemo}>{action}{(!pending || pendingDemo) && <ArrowRight size={18} aria-hidden="true" />}</Button>
             </form>
+            {!isRegister && (
+              <div className="afterlight-auth-demo">
+                <p className="afterlight-auth-demo-label">Instant demo access</p>
+                <div className="afterlight-auth-demo-actions">
+                  <Button tone="secondary" pending={pendingDemo === 'USER'} disabled={pending} onClick={() => void runDemo('USER')}>
+                    User demo
+                  </Button>
+                  <Button tone="secondary" pending={pendingDemo === 'ADMIN'} disabled={pending} onClick={() => void runDemo('ADMIN')}>
+                    Admin demo
+                  </Button>
+                </div>
+              </div>
+            )}
             <p className="afterlight-auth-switch">
               {isRegister ? 'Already a member? ' : 'New to Afterlight? '}
               <Link to={isRegister ? '/login' : '/register'} state={location.state}>{isRegister ? 'Log in' : 'Create account'}</Link>

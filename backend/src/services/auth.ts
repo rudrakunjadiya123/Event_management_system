@@ -9,6 +9,11 @@ import { hashRefresh, makeRefresh, refreshLifetimeMs, signAccess } from '../util
 const publicFields = { id: true, email: true, name: true, role: true } as const;
 export type PublicUser = Prisma.UserGetPayload<{ select: typeof publicFields }>;
 
+const demoProfiles = {
+  USER: { email: 'demo-user@afterlight.app', name: 'Demo Member', role: 'USER' as const },
+  ADMIN: { email: 'demo-admin@afterlight.app', name: 'Demo Admin', role: 'ADMIN' as const },
+};
+
 const invalidCredentials = () => new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
 const invalidSession = () => new AppError(401, 'INVALID_SESSION', 'Please log in again.');
 
@@ -60,6 +65,24 @@ export function authService(db: PrismaClient, settings: Settings) {
       if (!(await bcrypt.compare(input.password, hash)) || !record) throw invalidCredentials();
       const { id, name, email, role } = record;
       return await issueSession(db, { id, name, email, role }, randomUUID());
+    },
+
+    async demoLogin(role: 'USER' | 'ADMIN') {
+      const profile = demoProfiles[role];
+      const existing = await db.user.findUnique({ where: { email: profile.email }, select: publicFields });
+      if (existing && existing.role === profile.role) {
+        return await issueSession(db, existing, randomUUID());
+      }
+      const passwordHash = await bcrypt.hash(makeRefresh(), settings.BCRYPT_ROUNDS);
+      return await db.$transaction(async (tx) => {
+        const user = await tx.user.upsert({
+          where: { email: profile.email },
+          create: { ...profile, passwordHash },
+          update: { role: profile.role },
+          select: publicFields,
+        });
+        return await issueSession(tx, user, randomUUID());
+      });
     },
 
     async refresh(rawToken: string | undefined) {

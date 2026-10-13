@@ -25,6 +25,7 @@ export function authRouter(auth: AuthService, settings: Settings) {
 
   router.post('/register', requireTrustedOrigin(settings, false), loginLimit, controller.register);
   router.post('/login', requireTrustedOrigin(settings, false), loginLimit, controller.login);
+  router.post('/demo', requireTrustedOrigin(settings, false), loginLimit, controller.demo);
   router.post('/refresh', requireTrustedOrigin(settings, true), sessionLimit, controller.refresh);
   router.post('/logout', requireTrustedOrigin(settings, true), sessionLimit, controller.logout);
   router.get('/me', requireAuth(auth, settings.JWT_SECRET), controller.me);

@@ -2,7 +2,7 @@ import type { CookieOptions, Request } from 'express';
 import type { Settings } from '../config/settings';
 import { currentUser } from '../middlewares/auth';
 import { validated } from '../middlewares/validation';
-import { loginSchema, registerSchema } from '../models/auth';
+import { demoLoginSchema, loginSchema, registerSchema } from '../models/auth';
 import type { AuthService } from '../services/auth';
 import { refreshLifetimeMs } from '../utils/tokens';
 import type { RequestHandler, Response } from 'express';
@@ -30,6 +30,9 @@ export function authController(auth: AuthService, settings: Settings) {
     },
     async login(request, response) {
       sendSession(response, 200, await auth.login(validated(loginSchema, request.body)));
+    },
+    async demo(request, response) {
+      sendSession(response, 200, await auth.demoLogin(validated(demoLoginSchema, request.body).role));
     },
     async refresh(request, response) {
       sendSession(response, 200, await auth.refresh(incomingCookie(request)));

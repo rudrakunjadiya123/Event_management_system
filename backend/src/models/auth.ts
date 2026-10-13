@@ -12,6 +12,10 @@ export const loginSchema = z.strictObject({
   email,
   password: z.string().min(1).pipe(bcryptPassword),
 });
+export const demoLoginSchema = z.strictObject({
+  role: z.enum(['USER', 'ADMIN']),
+});
 
 export type Registration = z.infer<typeof registerSchema>;
 export type Credentials = z.infer<typeof loginSchema>;
+export type DemoLogin = z.infer<typeof demoLoginSchema>;
