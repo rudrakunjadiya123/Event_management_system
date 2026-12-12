@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { AppError } from '../models/errors';
-import { lockActiveEvent, lockEvent } from './events';
+import { lockEvent, withActiveEvent } from './event-lock';
 
 function requireBeforeStart(startsAt: Date, now: Date) {
   if (startsAt <= now) throw new AppError(409, 'EVENT_STARTED', 'This event has already started.');
@@ -11,8 +11,7 @@ const bookingNotFound = () => new AppError(404, 'BOOKING_NOT_FOUND', 'This booki
 export function bookingService(db: PrismaClient, clock: () => Date) {
   return {
     async book(userId: string, eventId: string, tickets: number) {
-      return await db.$transaction(async (tx) => {
-        const event = await lockActiveEvent(tx, eventId);
+      return await withActiveEvent(db, eventId, async (tx, event) => {
         const bookedAt = clock();
         requireBeforeStart(event.startsAt, bookedAt);
         if (tickets > event.availableSeats) {
@@ -23,7 +22,7 @@ export function bookingService(db: PrismaClient, clock: () => Date) {
           data: { userId, eventId, tickets, totalPrice: event.ticketPrice.mul(tickets), bookedAt },
           include: { event: true },
         });
-      }, { isolationLevel: 'ReadCommitted' });
+      });
     },
 
     async mine(userId: string) {
