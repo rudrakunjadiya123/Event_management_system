@@ -25,6 +25,7 @@ export const createEventSchema = detailsSchema.extend({ availableSeats: z.number
 export const updateEventSchema = detailsSchema.partial().refine((details) => Object.keys(details).length > 0,
   'Provide at least one event field to update.');
 export const idSchema = z.strictObject({ id: z.uuid() });
+export const addSeatsSchema = z.strictObject({ seats: z.number().int().min(1).max(maxCapacity) });
 
 export const eventFiltersSchema = z.strictObject({
   name: text(120).optional(),

@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { validated } from '../middlewares/validation';
-import { createEventSchema, eventFiltersSchema, eventJson, idSchema, updateEventSchema } from '../models/event';
+import { addSeatsSchema, createEventSchema, eventFiltersSchema, eventJson, idSchema, updateEventSchema } from '../models/event';
 import type { EventService } from '../services/events';
 
 export function eventController(events: EventService) {
@@ -28,6 +28,11 @@ export function eventController(events: EventService) {
       const { id } = validated(idSchema, request.params);
       await events.remove(id);
       response.status(204).end();
+    },
+    async addSeats(request, response) {
+      const { id } = validated(idSchema, request.params);
+      const { seats } = validated(addSeatsSchema, request.body);
+      response.json({ event: eventJson(await events.addSeats(id, seats)) });
     },
   } satisfies Record<string, RequestHandler>;
 }

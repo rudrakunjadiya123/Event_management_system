@@ -17,5 +17,6 @@ export function eventsRouter(authenticate: RequestHandler, events: EventService,
   router.put('/:id', requireAdmin, controller.update);
   router.delete('/:id', requireAdmin, controller.remove);
   router.post('/:id/book', bookingController(bookings).book);
+  router.post('/:id/add-seats', requireAdmin, controller.addSeats);
   return router;
 }
