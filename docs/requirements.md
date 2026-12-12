@@ -1,6 +1,6 @@
 # Assessment requirements
 
-The original [Incubyte assessment](../Event%20Ticket%20Booking%20System%20Incubyte%20Assessment.pdf) controls the submission. [AGENTS.md](../AGENTS.md) adds the implementation and verification requirements. See the [test plan](test-plan.md) for scenarios and [progress tracker](progress.md) for execution evidence.
+The original Incubyte assessment, *TDD Kata: Event Ticket Booking System*, controls the submission. [AGENTS.md](../AGENTS.md) adds the implementation and verification requirements. See the [test plan](test-plan.md) for scenarios and [progress tracker](progress.md) for execution evidence.
 
 | ID | Source | Required outcome |
 | --- | --- | --- |
@@ -34,3 +34,17 @@ The original [Incubyte assessment](../Event%20Ticket%20Booking%20System%20Incuby
 4. Test PostgreSQL booking and inventory behavior, then implement booking, add-seats, booking history and cancellation.
 5. Develop the React flows against the HTTP contract and exercise them with component tests and Playwright.
 6. Verify migrations, tests, builds, browser flows, screenshots, security controls, Git evidence and submission contents.
+
+## Submission check
+
+| Requirements | Result |
+| --- | --- |
+| API-01 to API-07, OWN-01, OWN-02 | Verified with real PostgreSQL, including role checks, all prescribed routes, historical totals, and concurrent booking, cancellation and seat additions. |
+| WEB-01 to WEB-04, OWN-03 | Verified with component tests and live desktop and mobile browser flows. Keyboard, accessibility and viewport checks ran on representative pages. |
+| ENG-01, ENG-02 | Red, Green and refactor checkpoints are present in the fresh history with Codex co-author trailers. |
+| SUB-01 | Local setup, captures, test evidence and the AI usage section are included. The owner's personal interview reflection remains for their review. |
+| SUB-02 | Pending native exports of the planning and implementation conversations. See the [session inventory](../prompts/manifest.md). |
+| SUB-03 | Fresh original project with a local private bundle prepared for review. Recreate the bundle after committing the required AI exports before uploading. |
+| SUB-04, OWN-04 | Deployment and CI configuration are present. Hosted execution is pending optional deployment. |
+
+Measured results and commands are in the [verification report](../test-reports/verification.md).

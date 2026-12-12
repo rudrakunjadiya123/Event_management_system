@@ -1,0 +1,168 @@
+# Afterlight
+
+Afterlight is an event discovery and ticket booking app built for the Incubyte TDD Kata. Members can register, discover upcoming events, book tickets and cancel eligible bookings. Administrators manage events and add inventory. PostgreSQL keeps event availability, original booking totals and cancellation history.
+
+- **Frontend** · React, TypeScript, Vite, Tailwind CSS, React Router and Axios
+- **Backend** · Express, TypeScript, PostgreSQL, Prisma, Zod, bcrypt and JWT
+- **Verification** · Vitest, Supertest, React Testing Library and Playwright
+
+The browser sends requests to `/api` on the app's origin. Express routes validate and authorize each request, controllers handle HTTP and services own business rules and transactions. See [Architecture](docs/architecture.md), [API contract](docs/api-contract.md), and [Design decisions](docs/decisions.md).
+
+## Run locally
+
+Install Node.js 22.14 or newer in the Node.js 22 line, npm, Git and a native PostgreSQL service. Local verification used PostgreSQL 17.7 from the native Windows binaries. On Windows, use the PostgreSQL installer or its binary archive. Treat PowerShell's `npm.cmd` as equivalent to `npm` in the commands below if execution policy blocks `npm.ps1`. [PostgreSQL Windows download](https://www.postgresql.org/download/windows/)
+
+### Prepare PostgreSQL
+
+Start the local PostgreSQL service and connect as its administrator, for example with `psql -U postgres`. In that SQL session create an application role and databases. The `\password` command prompts for the password interactively.
+
+```sql
+CREATE ROLE afterlight LOGIN;
+\password afterlight
+CREATE DATABASE afterlight_dev OWNER afterlight;
+CREATE DATABASE afterlight_test OWNER afterlight;
+CREATE DATABASE afterlight_e2e_test OWNER afterlight;
+```
+
+Create `backend/.env` from [backend/.env.example](backend/.env.example). Set `DATABASE_URL` and `DIRECT_URL` to the connection URI for `afterlight_dev`. Set `TEST_DATABASE_URL` to the URI for `afterlight_test`. Use `127.0.0.1` and the native service port, generally 5432. Percent-encode reserved characters in the URI password component. Generate an independent development JWT secret with Node:
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+### Start the API and frontend
+
+Run these from the repository root:
+
+```sh
+npm --prefix backend ci
+npm --prefix backend run db:deploy
+npm --prefix backend run dev
+```
+
+In a second terminal at the repository root:
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Open `http://localhost:5173`. The Vite proxy sends `/api` to `http://127.0.0.1:4000` by default. Access the API health endpoint at `/api/health`. Keep `FRONTEND_ORIGINS` aligned with the exact browser origin.
+
+### Environment variables
+
+| Application | Variable | Purpose |
+| --- | --- | --- |
+| Backend | `DATABASE_URL` | Runtime PostgreSQL URI |
+| Backend | `DIRECT_URL` | Migration-friendly PostgreSQL URI. Use the same local database URI. |
+| Backend | `TEST_DATABASE_URL` | Dedicated local test database URI ending in `_test` |
+| Backend | `JWT_SECRET` | Random, private signing secret, at least 32 characters |
+| Backend | `FRONTEND_ORIGINS` | Comma-separated trusted browser origins with scheme and port as applicable |
+| Backend | `PORT` | HTTP port, defaults to 4000 locally |
+| Backend | `BCRYPT_ROUNDS` | Optional hashing cost |
+| Backend | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Optional administrator seed credentials and display name |
+| Backend | `SEED_DEMO` | Set to `true` to seed demo events |
+| Frontend | `VITE_PROXY_TARGET` | Optional local Vite proxy target |
+| Vercel | `RENDER_BACKEND_ORIGIN` | HTTPS origin of the deployed Render backend, used at deployment time |
+
+### Seed an administrator and sample events
+
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the ignored backend environment file or process environment. Set `ADMIN_NAME` if desired. Set `SEED_DEMO=true` for sample events. Then run:
+
+```sh
+npm --prefix backend run db:seed
+```
+
+The seed can create demo events independently of admin provisioning. Re-running the admin seed with a new password changes the seeded admin's password. If a regular member already owns the requested email, choose a different admin address. Remove the seed password from the environment when done. Sign in as the administrator to use the event console.
+
+## Verify
+
+Apply the migrations to the integration test database before the first backend test run. Read the exact `TEST_DATABASE_URL` from the local backend environment file. Run the following from a separate PowerShell terminal at the root, replacing the example URI with the test URI:
+
+```powershell
+$env:DATABASE_URL = $env:DIRECT_URL = 'postgresql://afterlight:<encoded-password>@127.0.0.1:5432/afterlight_test'
+npm.cmd --prefix backend run db:deploy
+Remove-Item Env:DATABASE_URL, Env:DIRECT_URL
+```
+
+On a POSIX shell, set your test URI first, then use temporary assignments for the migration command:
+
+```sh
+TEST_DATABASE_URL='postgresql://afterlight:<encoded-password>@127.0.0.1:5432/afterlight_test'
+DATABASE_URL="$TEST_DATABASE_URL" DIRECT_URL="$TEST_DATABASE_URL" npm --prefix backend run db:deploy
+```
+
+Backend integration, frontend component tests and static checks:
+
+```sh
+npm --prefix backend run lint
+npm --prefix backend run typecheck
+npm --prefix backend run build
+npm --prefix backend test
+npm --prefix backend run coverage
+
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
+npm --prefix frontend test
+npm --prefix frontend run test:coverage
+```
+
+Playwright starts a Vite frontend and Express API, migrates an isolated schema and seeds test data. Set the shell's `TEST_DATABASE_URL` to the loopback connection for `afterlight_e2e_test` without query parameters. Use the database's owner role so the runner can create a fresh schema. Then run:
+
+```sh
+cd frontend
+npx playwright install chromium
+npm run test:e2e
+```
+
+Use `AFTERLIGHT_E2E_CHANNEL=msedge` to use an installed Microsoft Edge locally. Set `AFTERLIGHT_CAPTURE_SCREENSHOTS=1` to capture desktop and mobile proof of the browser flows.
+
+See the [test report](test-reports/verification.md) for commands and measured results, the [test plan](docs/test-plan.md) for traceability and the [progress tracker](docs/progress.md) for development checkpoints.
+
+## API at a glance
+
+| Feature | Routes under `/api` |
+| --- | --- |
+| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
+| Discovery | `GET /events`, `GET /events/search` |
+| Admin | `GET /events/admin`, `POST /events`, `PUT /events/:id`, `DELETE /events/:id`, `POST /events/:id/add-seats` |
+| Bookings | `POST /events/:id/book`, `GET /bookings/me`, `POST /bookings/:id/cancel` |
+| Health | `GET /health` |
+
+## Screenshots
+
+Playwright captured these screens from the running app against native PostgreSQL with isolated test data.
+
+![Afterlight event discovery with the upcoming events list and booking actions](screenshots/desktop-events.png)
+
+| App view | Desktop | Mobile |
+| --- | --- | --- |
+| Sign in | [Desktop](screenshots/desktop-sign-in.png) | [Mobile](screenshots/mobile-sign-in.png) |
+| Event discovery | [Desktop](screenshots/desktop-events.png) | [Mobile](screenshots/mobile-events.png) |
+| Ticket booking | [Desktop](screenshots/desktop-booking.png) | [Mobile](screenshots/mobile-booking.png) |
+| My Bookings | [Desktop](screenshots/desktop-my-bookings.png) | [Mobile](screenshots/mobile-my-bookings.png) |
+| Admin console | [Desktop](screenshots/desktop-admin.png) | [Mobile](screenshots/mobile-admin.png) |
+
+## Deployment and submission
+
+See [Deployment](docs/deployment.md) for Vercel, Render and Supabase setup and browser session checks. The repository supports a native local workflow and can be submitted as a private Git bundle after all required exports are committed:
+
+```sh
+git bundle create 'Your Full Name.bundle' --all
+git bundle verify 'Your Full Name.bundle'
+```
+
+Use the original assessment's upload link. The bundle includes commits only. [Session inventory](prompts/manifest.md)
+
+### Scope and limitations
+
+Prices are in INR and the demo stops at ticket confirmation. Discovery returns all matching upcoming events. Live hosting and its cookie behavior require a deployed environment and separate verification.
+
+## My AI Usage
+
+ChatGPT supported the planning conversation that produced the project instructions. Codex used the assessment PDF and those instructions to implement Afterlight. The main Codex chat handled the API and PostgreSQL behavior. Separate Codex agent conversations handled the frontend, deployment documentation and Playwright verification. The frontend agent used ImageGen to create the original hero and event photography-style artwork. Playwright captured the running application separately for verification.
+
+The AI workflow let the browser, API and documentation work progress in parallel around a shared contract. Platform assumptions still needed verification. Windows sandbox restrictions blocked the first PDF extraction and dependency installation attempts. The app and tests used native PostgreSQL. Git checkpoints, assertions against real database state and browser tests provide evidence for the work that was executed.
+
+The owner should review this account and add their personal reflection before submitting. A useful interview discussion is how booking and cancellation preserve inventory under contention, why the access token stays in memory, and what the test and commit history verifies. Original session exports are tracked in the [session inventory](prompts/manifest.md).

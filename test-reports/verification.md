@@ -1,0 +1,50 @@
+# Afterlight verification report
+
+**Run date** 12 December 2026, Asia/Kolkata
+
+**Environment** Windows x64, Node.js 22.14.0, npm 10.9.2, native PostgreSQL 17.7 and headless Microsoft Edge 158.0.4370.61. Backend integration, browser tests and development used separate loopback databases. Desktop used a 1440 × 1000 CSS-pixel viewport and mobile used Pixel 7 emulation.
+
+## Test results
+
+Commands ran from the directory in the first column. Each reported suite finished successfully.
+
+| Directory | Command | Cases passed | Failed / skipped | Duration |
+| --- | --- | ---: | ---: | --- |
+| `backend` | `npm.cmd run coverage -- --reporter=dot` | 42 | 0 / 0 | 34.92 s |
+| `frontend` | `npm.cmd run test:coverage -- --reporter=dot` | 13 | 0 / 0 | 8.58 s |
+| `frontend` | `npm.cmd run test:e2e` | 6 | 0 / 0 | 62.45 s |
+
+The final Playwright run began at 17:46:23 IST with `AFTERLIGHT_E2E_CHANNEL=msedge`. The screenshot run began at 12:54:34 IST, took 48.37 seconds and set `AFTERLIGHT_CAPTURE_SCREENSHOTS=1`. Both runs recorded zero flaky cases. Ten axe scans returned zero violations for the selected WCAG 2.0 and 2.1 A and AA rules on the tested pages and dialogs. Browser assertions also covered focus, Escape dismissal, responsive overflow, and cookie rotation and logout. Ten captures are listed in the [README](../README.md#screenshots).
+
+### Coverage
+
+| Suite | Statements | Branches | Functions | Lines |
+| --- | ---: | ---: | ---: | ---: |
+| Backend, Vitest 4.1.12 | 93.41% | 81.20% | 95.95% | 96.24% |
+| Backend services | 95.68% | 86.53% | 100% | 100% |
+| Frontend, Vitest 5.1.2 | 66.73% | 61.65% | 68.38% | 70.16% |
+
+Backend coverage includes runtime modules under `src/` and excludes the process entry point. Frontend coverage includes production UI and API modules under `src/` as configured in Vitest. Browser checks contribute functional evidence separately from instrumented coverage.
+
+## Build, dependency and database checks
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Lint | `npm.cmd run lint` in each application | Passed |
+| TypeScript | `npm.cmd run typecheck` in each application | Passed |
+| Production builds | `npm.cmd run build` in each application | Passed |
+| Clean installs | `npm.cmd ci --no-audit --no-fund` in each application | Passed, including backend Prisma Client generation |
+| Dependency advisories | `npm.cmd audit` in each application | Zero findings after upgrading pinned dependencies. Backend runtime-only audit also returned zero. |
+| Native PostgreSQL migration | `npm.cmd run db:deploy` targeting isolated databases | Applied successfully to integration, development and browser test databases |
+| Demo seed | `npm.cmd run db:seed` with `SEED_DEMO=true` on the development database | Six events inserted. Integration tests verified idempotence and refusal to promote a normal user. |
+| Compiled API | `node dist/server.js` with production settings on a temporary loopback port | `GET /api/health` returned HTTP 200 with `Cache-Control: no-store`. |
+| Configuration syntax | Parse the CI and Render YAML, import `frontend/vercel.mjs` and assert both rewrites | Passed locally. |
+
+## Expected and corrected failures
+
+- The separate Red commits document missing routes or controls. Their failures preceded implementation. The Green commits report passing checks.
+- Rollback tests intentionally cause PostgreSQL constraint failures during booking and cancellation. The API emits sanitized internal-error logs and the tests assert that inventory and booking state remain consistent.
+- The first Playwright run exposed a category label locator issue. The UI now explicitly associates the label with the select and the test targets the named combobox. The complete rerun passed.
+- An advisory scan found affected dependencies before the upgrade. The patched backend lockfile was generated with npm 11.8.0 after npm 10's resolver failed to construct a fresh tree, then installed successfully with npm 10.9.2.
+
+The [test plan](../docs/test-plan.md) maps requirement IDs to sources and the [progress tracker](../docs/progress.md) lists the Git checkpoints. The hosted platform workflow and hosted cookies await an optional deployment.

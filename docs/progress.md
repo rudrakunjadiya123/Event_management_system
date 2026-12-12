@@ -10,8 +10,12 @@ The project began in a directory containing the original assessment PDF and the 
 | Event management and discovery | Verified | `5460b8e` Red (8 expected failures), `6908a1c` Green (23 total passing) |
 | Booking atomicity | Verified | `e5136bc` Red (5 expected failures), `9418dac` Green (28 total passing) |
 | Add seats, booking history and cancellation | Verified | `5a5dff0` Red (9 expected failures), `608f872` Green (37 total passing) |
-| Administrator and demo setup | Verified | `0cf675b` Red (2 missing-command failures); 39 total integration tests passing with the seed implementation |
-| Frontend and browser flows | In progress | `b1f992c` Red (9 expected failures), `df9d9ef` Green (9 passing); real browser run in progress |
-| Test evidence, screenshots, documentation and submission | Pending | Preserve authentic chat exports and verify a private bundle |
+| Administrator and demo setup | Verified | `0cf675b` Red (2 missing-command failures), `b8a4d75` Green (39 total passing) |
+| Backend review and refactor | Verified | `12844c5` Red (1 missing-header failure), `cbc3d6a` Green, `8f99f8b` refactor (42 total passing) |
+| Frontend | Verified | `b1f992c` Red (9 expected failures), `df9d9ef` Green; `ab3f74a` Red (2 session regressions), `959b4e2` Green (13 total passing) |
+| Dependency audits | Verified | `4238fd3`, `911beb9`; both full lockfile audits report zero findings |
+| Real browser journeys and captures | Verified | `559270f`, six Playwright scenarios and ten captures |
+| Test reports, documentation and deployment configuration | Verified locally | See the [verification report](../test-reports/verification.md) and [PDF traceability](requirements.md#submission-check). The hosted workflow awaits deployment. |
+| Authentic exports and bundle | Pending owner input | A private draft bundle is prepared for review. The planning and finished implementation transcripts must be committed before rebuilding the submission bundle. |
 
-The supplied hosted database credentials are excluded from source, evidence, and test runs. The local Codex rollout was located in its original JSONL format. Its final tail and the original planning conversation still require verification.
+The supplied hosted database credentials are excluded from source, evidence and test runs. A local export probe did not produce an original user-facing transcript from the Windows CLI. The [session inventory](../prompts/manifest.md) records the outstanding exports.

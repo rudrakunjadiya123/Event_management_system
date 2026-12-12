@@ -19,4 +19,16 @@ Backend integration tests exercise the Express app with Supertest and a dedicate
 | SUB-01, SUB-02, OWN-04 | Match README commands with executed commands. Review desktop and mobile screenshots, sanitized test and coverage reports, CI/deployment config and complete original AI exports. |
 | SUB-04 | Verify a live URL only if deployment is authorized and actually performed. |
 
-The [progress tracker](progress.md) records completed checks, resulting commits and remaining gaps. The final report will record execution commands, environment, counts, failures, and measured coverage.
+The [progress tracker](progress.md) records completed checks, resulting commits and remaining gaps. The [verification report](../test-reports/verification.md) records execution commands, counts, failures and measured coverage.
+
+## Test sources
+
+| Requirements | Source |
+| --- | --- |
+| API-01, OWN-01 | [PostgreSQL readiness and CORS](../backend/test/integration/health.test.ts) |
+| OWN-01 | [Authenticated response cache controls](../backend/test/integration/security.test.ts), [administrator provisioning](../backend/test/integration/seed.test.ts) |
+| API-02, OWN-01 | [Authentication and refresh sessions](../backend/test/integration/auth.test.ts) |
+| API-03, API-04 | [Event administration and discovery](../backend/test/integration/events.test.ts) |
+| API-05, OWN-02 | [Booking and transactional inventory](../backend/test/integration/booking.test.ts) |
+| API-06, API-07, OWN-02 | [Booking history, inventory additions and cancellation](../backend/test/integration/booking-management.test.ts) |
+| WEB-01 to WEB-04, OWN-03 | [Frontend integration](../frontend/test/integration/app.test.tsx), [exact ticket price previews](../frontend/test/unit/format.test.ts), [real browser flows](../frontend/test/e2e/booking.spec.ts) |
