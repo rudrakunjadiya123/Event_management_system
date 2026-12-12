@@ -4,10 +4,13 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import type { Settings } from './config/settings';
+import { requireAuth } from './middlewares/auth';
 import { sendError } from './middlewares/errors';
 import { AppError } from './models/errors';
 import { authRouter } from './routes/auth';
+import { eventsRouter } from './routes/events';
 import { authService } from './services/auth';
+import { eventService } from './services/events';
 
 export interface AppOptions {
   db: PrismaClient;
@@ -15,7 +18,7 @@ export interface AppOptions {
   clock?: () => Date;
 }
 
-export function createApp({ db, settings }: AppOptions) {
+export function createApp({ db, settings, clock = () => new Date() }: AppOptions) {
   const app = express();
   if (settings.NODE_ENV === 'production') app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -28,7 +31,10 @@ export function createApp({ db, settings }: AppOptions) {
   }));
   app.use(express.json({ limit: '16kb' }));
   app.use(cookieParser());
-  app.use('/api/auth', authRouter(authService(db, settings), settings));
+  const auth = authService(db, settings);
+  const authenticate = requireAuth(auth, settings.JWT_SECRET);
+  app.use('/api/auth', authRouter(auth, settings));
+  app.use('/api/events', eventsRouter(authenticate, eventService(db, clock)));
   app.get('/api/health', async (_request, response) => {
     try {
       await db.$queryRaw`SELECT 1`;
