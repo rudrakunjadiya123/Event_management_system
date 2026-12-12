@@ -23,10 +23,6 @@ export function authRouter(auth: AuthService, settings: Settings) {
     message: { error: { code: 'RATE_LIMITED', message: 'Too many session requests. Try again later.' } },
   });
 
-  router.use((_request, response, next) => {
-    response.set('Cache-Control', 'no-store');
-    next();
-  });
   router.post('/register', requireTrustedOrigin(settings, false), loginLimit, controller.register);
   router.post('/login', requireTrustedOrigin(settings, false), loginLimit, controller.login);
   router.post('/refresh', requireTrustedOrigin(settings, true), sessionLimit, controller.refresh);

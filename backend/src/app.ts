@@ -25,6 +25,10 @@ export function createApp({ db, settings, clock = () => new Date() }: AppOptions
   if (settings.NODE_ENV === 'production') app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(helmet());
+  app.use('/api', (_request, response, next) => {
+    response.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(cors({
     credentials: true,
     origin(origin, done) {
