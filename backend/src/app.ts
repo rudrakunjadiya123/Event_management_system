@@ -1,0 +1,41 @@
+import type { PrismaClient } from '@prisma/client';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import type { Settings } from './config/settings';
+import { sendError } from './middlewares/errors';
+import { AppError } from './models/errors';
+
+export interface AppOptions {
+  db: PrismaClient;
+  settings: Settings;
+  clock?: () => Date;
+}
+
+export function createApp({ db, settings }: AppOptions) {
+  const app = express();
+  if (settings.NODE_ENV === 'production') app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use(cors({
+    credentials: true,
+    origin(origin, done) {
+      done(null, !!origin && settings.FRONTEND_ORIGINS.includes(origin));
+    },
+  }));
+  app.use(express.json({ limit: '16kb' }));
+  app.use(cookieParser());
+  app.get('/api/health', async (_request, response) => {
+    try {
+      await db.$queryRaw`SELECT 1`;
+      response.json({ status: 'ok' });
+    } catch {
+      response.status(503).json({ error: { code: 'DATABASE_UNAVAILABLE', message: 'The database is unavailable.' } });
+    }
+  });
+
+  app.use((_request, _response, next) => next(new AppError(404, 'NOT_FOUND', 'The requested route was not found.')));
+  app.use(sendError);
+  return app;
+}
