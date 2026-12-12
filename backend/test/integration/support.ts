@@ -22,7 +22,13 @@ export const settings = loadSettings({
   NODE_ENV: 'test',
 });
 export const origin = settings.FRONTEND_ORIGINS[0]!;
-export const app = createApp({ db, settings });
+export const fixedNow = new Date('2030-01-01T12:00:00.000Z');
+export const app = createApp({ db, settings, clock: () => fixedNow });
+
+export function secondConnection() {
+  const db = new PrismaClient({ datasourceUrl: databaseUrl });
+  return { db, app: createApp({ db, settings, clock: () => fixedNow }) };
+}
 
 beforeEach(async () => {
   await db.$executeRaw`TRUNCATE "Booking", "RefreshToken", "Event", "User"`;
