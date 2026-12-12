@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
+import { api, setSession } from '../../src/lib/api';
 
 type Reply = { status: number; data?: unknown };
 const { route } = vi.hoisted(() => ({ route: vi.fn<(request: InternalAxiosRequestConfig) => Reply | Promise<Reply>>() }));
@@ -46,6 +47,7 @@ function start(path: string) {
 }
 
 beforeEach(() => {
+  setSession(null);
   route.mockReset();
   route.mockImplementation(({ url }) => {
     if (url === '/auth/refresh') return { status: 200, data: { user: member, accessToken: 'demo-token' } };
@@ -84,6 +86,52 @@ describe('account and route guards', () => {
     expect(await screen.findByRole('button', { name: /^log in$/i })).toBeVisible();
     expect(refreshCount).toBe(2);
     expect(route.mock.calls.find(([request]) => request.url === '/events')?.[0].headers.get('Authorization')).toBe('Bearer old-token');
+  });
+
+  it('does not replay a booking under a different account returned by a refresh', async () => {
+    let refreshCount = 0;
+    route.mockImplementation(({ url }) => {
+      if (url === '/auth/refresh') {
+        refreshCount++;
+        const user = refreshCount === 1 ? member : { ...member, id: 'member-2', name: 'Noor Das' };
+        return { status: 200, data: { user, accessToken: 'user-token-' + refreshCount } };
+      }
+      if (url === '/events') return { status: 200, data: { events: [upcoming] } };
+      if (url === '/events/event-a/book') {
+        return refreshCount === 1 ? { status: 401 } : { status: 201, data: { booking } };
+      }
+      return { status: 404 };
+    });
+    const user = start('/events');
+    const card = await screen.findByRole('article', { name: upcoming.name });
+    await user.click(within(card).getByRole('button', { name: /^book$/i }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /confirm booking/i }));
+    expect(await screen.findByRole('button', { name: /^log in$/i })).toBeVisible();
+    const attempts = route.mock.calls.filter(([request]) => request.url === '/events/event-a/book');
+    expect(attempts).toHaveLength(1);
+    expect(attempts[0][0].headers.get('Authorization')).toBe('Bearer user-token-1');
+  });
+
+  it('attaches the bearer token to the authenticated account endpoint', async () => {
+    setSession({ user: { ...member, role: 'USER' }, accessToken: 'account-token' });
+    route.mockResolvedValue({ status: 200, data: { user: member } });
+    await api.get('/auth/me');
+    expect(route.mock.calls[0][0].headers.get('Authorization')).toBe('Bearer account-token');
+  });
+
+  it('refreshes once for concurrent 401s and leaves a forbidden response alone', async () => {
+    setSession({ user: { ...member, role: 'USER' }, accessToken: 'expired' });
+    route.mockImplementation(({ url, headers }) => {
+      if (url === '/auth/refresh') return { status: 200, data: { user: member, accessToken: 'fresh' } };
+      if (url === '/events/admin') return { status: 403 };
+      return headers.get('Authorization') === 'Bearer fresh' ? { status: 200 } : { status: 401 };
+    });
+    await Promise.all([api.get('/events'), api.get('/bookings/me')]);
+    await expect(api.get('/events/admin')).rejects.toMatchObject({ response: { status: 403 } });
+    const calls = route.mock.calls.map(([request]) => request.url);
+    expect(calls.filter((url) => url === '/auth/refresh')).toHaveLength(1);
+    expect(calls.filter((url) => url === '/events')).toHaveLength(2);
+    expect(calls.filter((url) => url === '/bookings/me')).toHaveLength(2);
   });
 });
 
