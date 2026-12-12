@@ -146,14 +146,15 @@ Playwright captured these screens from the running app against native PostgreSQL
 
 ## Deployment and submission
 
-See [Deployment](docs/deployment.md) for Vercel, Render and Supabase setup and browser session checks. The repository supports a native local workflow and can be submitted as a private Git bundle after all required exports are committed:
+See [Deployment](docs/deployment.md) for Vercel, Render and Supabase setup and browser session checks. After committing the required AI exports, clone the assessment branch into a bare repository and create the submission bundle from that copy. This keeps desktop tooling references out of the submission.
 
 ```sh
-git bundle create 'Your Full Name.bundle' --all
+git clone --bare --single-branch --branch main --no-tags . .local-tools/submission.git
+git --git-dir=.local-tools/submission.git bundle create 'Your Full Name.bundle' --all
 git bundle verify 'Your Full Name.bundle'
 ```
 
-Use the original assessment's upload link. The bundle includes commits only. [Session inventory](prompts/manifest.md)
+Use a fresh bare clone each time you rebuild the bundle. Upload it through the link in the original assessment. [Session inventory](prompts/manifest.md)
 
 ### Scope and limitations
 
