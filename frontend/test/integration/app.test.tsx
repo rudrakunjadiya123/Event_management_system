@@ -121,7 +121,7 @@ describe('event discovery and booking', () => {
     });
     const user = start('/events');
     expect(await screen.findByRole('status', { name: /loading events/i })).toBeVisible();
-    await act(() => settle({ status: 503 }));
+    await act(async () => { settle({ status: 503 }); });
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not load events/i);
     await user.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByRole('article', { name: upcoming.name })).toBeVisible();

@@ -1,0 +1,147 @@
+import { useState, type FormEvent } from 'react';
+import { Button, Field, Modal, Problem } from '../../components/ui';
+import { apiError } from '../../lib/api';
+import type { Event } from '../../types/domain';
+import { toLocalDateTime } from '../../utils/format';
+import { addSeats, createEvent, updateEvent } from './api';
+
+const codeFormat = /^[A-Za-z0-9-]{2,32}$/;
+const priceFormat = /^\d{1,10}(\.\d{1,2})?$/;
+const maxSeats = 1_000_000;
+
+interface FormValues {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  start: string;
+  ticketPrice: string;
+  seats: string;
+}
+
+export function EventForm({ event, onClose, onSaved }: { event: Event | null; onClose: () => void; onSaved: (notice: string) => void }) {
+  const initialStart = event ? toLocalDateTime(event.startsAt) : '';
+  const [values, setValues] = useState<FormValues>({
+    eventCode: event?.eventCode ?? '',
+    name: event?.name ?? '',
+    venue: event?.venue ?? '',
+    category: event?.category ?? '',
+    start: initialStart,
+    ticketPrice: event?.ticketPrice ?? '',
+    seats: '',
+  });
+  const [errors, setErrors] = useState<Partial<FormValues>>({});
+  const [problem, setProblem] = useState('');
+  const [pending, setPending] = useState(false);
+
+  const setValue = (key: keyof FormValues, value: string) => setValues((current) => ({ ...current, [key]: value }));
+
+  async function submit(formEvent: FormEvent<HTMLFormElement>) {
+    formEvent.preventDefault();
+    const { eventCode, name, venue, category, start, ticketPrice, seats } = values;
+    const date = new Date(start);
+    const availableSeats = Number(seats);
+    const nextErrors: Partial<FormValues> = {};
+    if (!codeFormat.test(eventCode.trim())) nextErrors.eventCode = 'Use 2–32 letters, numbers or hyphens.';
+    if (!name.trim()) nextErrors.name = 'Enter the event name.';
+    if (!venue.trim()) nextErrors.venue = 'Enter the venue.';
+    if (!category.trim()) nextErrors.category = 'Enter an event category.';
+    if (!start || Number.isNaN(date.getTime())) nextErrors.start = 'Enter the start date and time.';
+    if (!priceFormat.test(ticketPrice)) nextErrors.ticketPrice = 'Enter a price with up to two decimal places.';
+    if (!event && (!seats || !Number.isInteger(availableSeats) || availableSeats < 0 || availableSeats > maxSeats)) {
+      nextErrors.seats = 'Enter a whole number from 0 to 1,000,000.';
+    }
+    setErrors(nextErrors);
+    setProblem('');
+    if (Object.keys(nextErrors).length > 0) {
+      formEvent.currentTarget.querySelector<HTMLInputElement>('[name=' + Object.keys(nextErrors)[0] + ']')?.focus();
+      return;
+    }
+
+    setPending(true);
+    const input = {
+      eventCode: eventCode.trim(), name: name.trim(), venue: venue.trim(), category: category.trim(),
+      startsAt: event && start === initialStart ? event.startsAt : date.toISOString(), ticketPrice,
+    };
+    try {
+      const saved = event ? await updateEvent(event.id, input) : await createEvent({ ...input, availableSeats });
+      onSaved(saved.name + (event ? ' updated.' : ' created.'));
+    } catch (reason) {
+      setProblem(apiError(reason, 'Could not save this event. Please try again.'));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Modal title={event ? 'Edit event' : 'Create event'} busy={pending} onClose={onClose}>
+      <form onSubmit={(formEvent) => void submit(formEvent)} noValidate>
+        <div className="event-form">
+          <Field label="Event code" error={errors.eventCode}><input name="eventCode" maxLength={32} required value={values.eventCode}
+            aria-invalid={Boolean(errors.eventCode)} onChange={(input) => setValue('eventCode', input.target.value)} /></Field>
+          <Field label="Category" error={errors.category}><input name="category" maxLength={48} required value={values.category}
+            aria-invalid={Boolean(errors.category)} onChange={(input) => setValue('category', input.target.value)} /></Field>
+          <Field label="Event name" error={errors.name} className="full-field"><input name="name" maxLength={120} required value={values.name}
+            aria-invalid={Boolean(errors.name)} onChange={(input) => setValue('name', input.target.value)} /></Field>
+          <Field label="Venue" error={errors.venue} className="full-field"><input name="venue" maxLength={120} required value={values.venue}
+            aria-invalid={Boolean(errors.venue)} onChange={(input) => setValue('venue', input.target.value)} /></Field>
+          <Field label="Start date and time" error={errors.start} className="full-field"><input name="start" type="datetime-local" required value={values.start}
+            aria-invalid={Boolean(errors.start)} onChange={(input) => setValue('start', input.target.value)} /></Field>
+          <Field label="Ticket price" error={errors.ticketPrice}><input name="ticketPrice" type="number" min={0} step="0.01" required value={values.ticketPrice}
+            aria-invalid={Boolean(errors.ticketPrice)} onChange={(input) => setValue('ticketPrice', input.target.value)} /></Field>
+          {!event && <Field label="Available seats" error={errors.seats}><input name="seats" type="number" min={0} max={maxSeats} step={1} required value={values.seats}
+            aria-invalid={Boolean(errors.seats)} onChange={(input) => setValue('seats', input.target.value)} /></Field>}
+        </div>
+        {problem && <Problem>{problem}</Problem>}
+        <div className="modal-actions">
+          <Button tone="secondary" disabled={pending} onClick={onClose}>Cancel</Button>
+          <Button type="submit" pending={pending}>Save event</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function AddSeatsForm({ event, onClose, onSaved }: { event: Event; onClose: () => void; onSaved: (notice: string) => void }) {
+  const [value, setValue] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const [problem, setProblem] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function submit(formEvent: FormEvent<HTMLFormElement>) {
+    formEvent.preventDefault();
+    const seats = Number(value);
+    setProblem('');
+    if (!Number.isInteger(seats) || seats < 1 || seats > maxSeats) {
+      setFieldError('Enter a whole number from 1 to 1,000,000.');
+      formEvent.currentTarget.querySelector('input')?.focus();
+      return;
+    }
+    setFieldError('');
+    setPending(true);
+    try {
+      await addSeats(event.id, seats);
+      onSaved(seats + (seats === 1 ? ' seat added to ' : ' seats added to ') + event.name + '.');
+    } catch (reason) {
+      setProblem(apiError(reason, 'Could not add seats. Please try again.'));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Modal title="Add seats" busy={pending} onClose={onClose}>
+      <p className="dialog-explanation"><strong>{event.name}</strong> currently has {event.availableSeats} available.</p>
+      <form onSubmit={(formEvent) => void submit(formEvent)} noValidate>
+        <Field label="Seats to add" error={fieldError}>
+          <input type="number" min={1} max={maxSeats} step={1} required value={value} aria-invalid={Boolean(fieldError)} onChange={(input) => setValue(input.target.value)} />
+        </Field>
+        {problem && <Problem>{problem}</Problem>}
+        <div className="modal-actions">
+          <Button tone="secondary" disabled={pending} onClick={onClose}>Cancel</Button>
+          <Button type="submit" pending={pending}>Add seats</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
