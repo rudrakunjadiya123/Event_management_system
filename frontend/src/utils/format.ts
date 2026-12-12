@@ -13,9 +13,14 @@ export function timesPrice(value: string, quantity: number) {
   return (total / 100n).toString() + '.' + (total % 100n).toString().padStart(2, '0');
 }
 
+export function formatEventSchedule(iso: string) {
+  const start = new Date(iso);
+  return { date: eventDay.format(start), time: eventTime.format(start) };
+}
+
 export function formatDateTime(iso: string) {
-  const date = new Date(iso);
-  return eventDay.format(date) + ' · ' + eventTime.format(date);
+  const { date, time } = formatEventSchedule(iso);
+  return date + ' · ' + time;
 }
 
 export function toLocalDateTime(iso: string) {

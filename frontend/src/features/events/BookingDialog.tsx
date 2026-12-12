@@ -3,14 +3,14 @@ import { useState, type FormEvent } from 'react';
 import { Button, Modal, Problem } from '../../components/ui';
 import { useDeadline } from '../../hooks/useDeadline';
 import { apiError, isConflict } from '../../lib/api';
-import type { Event } from '../../types/domain';
-import { formatDateTime, formatPrice, formatTickets, timesPrice } from '../../utils/format';
+import type { Booking, Event } from '../../types/domain';
+import { formatDateTime, formatPrice, timesPrice } from '../../utils/format';
 import { bookEvent } from './api';
 
 export function BookingDialog({ event, onClose, onBooked, onConflict }: {
   event: Event;
   onClose: () => void;
-  onBooked: (message: string) => void;
+  onBooked: (booking: Booking) => void;
   onConflict: () => void;
 }) {
   const [quantity, setQuantity] = useState('1');
@@ -27,7 +27,7 @@ export function BookingDialog({ event, onClose, onBooked, onConflict }: {
     setPending(true);
     try {
       const booking = await bookEvent(event.id, count);
-      onBooked(formatTickets(booking.tickets) + ' booked for ' + event.name + '.');
+      onBooked(booking);
     } catch (reason) {
       setError(apiError(reason, 'Could not book these tickets. Please try again.'));
       if (isConflict(reason)) onConflict();

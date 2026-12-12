@@ -5,8 +5,9 @@ import { useDeadline } from '../../hooks/useDeadline';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useResource } from '../../hooks/useResource';
 import { useToast } from '../../store/toast';
-import type { Event } from '../../types/domain';
-import { formatDateTime, formatPrice } from '../../utils/format';
+import type { Booking, Event } from '../../types/domain';
+import { formatDateTime, formatPrice, formatTickets } from '../../utils/format';
+import { TicketDialog } from '../bookings/TicketDialog';
 import { getEvents, type Filters } from './api';
 import { BookingDialog } from './BookingDialog';
 import { courtyard, eventPhoto } from './photos';
@@ -65,6 +66,7 @@ export function EventsPage() {
   const [knownCategories, setKnownCategories] = useState(commonCategories);
   const [showFilters, setShowFilters] = useState(false);
   const [selection, setSelection] = useState<Event | null>(null);
+  const [ticket, setTicket] = useState<Booking | null>(null);
   const notify = useToast();
   const name = useDebouncedValue(filters.name, 275);
   const venue = useDebouncedValue(filters.venue, 275);
@@ -90,10 +92,11 @@ export function EventsPage() {
     setFilters((current) => ({ ...current, [key]: value }));
   }
 
-  function booked(message: string) {
+  function booked(booking: Booking) {
     setSelection(null);
+    setTicket(booking);
     events.reload();
-    notify(message);
+    notify(formatTickets(booking.tickets) + ' booked for ' + booking.event.name + '.');
   }
 
   return (
@@ -146,6 +149,7 @@ export function EventsPage() {
           : <EmptyState title={hasFilters ? 'No events match your filters' : 'No upcoming events'}>{hasFilters && <p>Try another search or clear your filters.</p>}</EmptyState>)}
       </section>
       {active && <BookingDialog key={active.id} event={active} onClose={() => setSelection(null)} onBooked={booked} onConflict={events.reload} />}
+      {ticket && <TicketDialog booking={ticket} onClose={() => setTicket(null)} />}
     </>
   );
 }
