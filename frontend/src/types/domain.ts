@@ -19,6 +19,7 @@ export interface Event {
   startsAt: string;
   ticketPrice: string;
   availableSeats: number;
+  imageUrl?: string | null;
 }
 
 export interface Booking {

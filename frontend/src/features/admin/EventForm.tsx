@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Button, Field, Modal, Problem } from '../../components/ui';
 import { apiError } from '../../lib/api';
 import type { Event } from '../../types/domain';
@@ -8,6 +8,8 @@ import { addSeats, createEvent, updateEvent } from './api';
 const codeFormat = /^[A-Za-z0-9-]{2,32}$/;
 const priceFormat = /^\d{1,10}(\.\d{1,2})?$/;
 const maxSeats = 1_000_000;
+const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const maxImageSize = 5 * 1024 * 1024;
 
 interface FormValues {
   eventCode: string;
@@ -21,6 +23,7 @@ interface FormValues {
 
 export function EventForm({ event, onClose, onSaved }: { event: Event | null; onClose: () => void; onSaved: (notice: string) => void }) {
   const initialStart = event ? toLocalDateTime(event.startsAt) : '';
+  const imageId = useId();
   const [values, setValues] = useState<FormValues>({
     eventCode: event?.eventCode ?? '',
     name: event?.name ?? '',
@@ -30,7 +33,8 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
     ticketPrice: event?.ticketPrice ?? '',
     seats: '',
   });
-  const [errors, setErrors] = useState<Partial<FormValues>>({});
+  const [errors, setErrors] = useState<Partial<FormValues & { image: string }>>({});
+  const [image, setImage] = useState<File>();
   const [problem, setProblem] = useState('');
   const [pending, setPending] = useState(false);
 
@@ -41,7 +45,7 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
     const { eventCode, name, venue, category, start, ticketPrice, seats } = values;
     const date = new Date(start);
     const availableSeats = Number(seats);
-    const nextErrors: Partial<FormValues> = {};
+    const nextErrors: typeof errors = {};
     if (!codeFormat.test(eventCode.trim())) nextErrors.eventCode = 'Use 2–32 letters, numbers or hyphens.';
     if (!name.trim()) nextErrors.name = 'Enter the event name.';
     if (!venue.trim()) nextErrors.venue = 'Enter the venue.';
@@ -51,6 +55,8 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
     if (!event && (!seats || !Number.isInteger(availableSeats) || availableSeats < 0 || availableSeats > maxSeats)) {
       nextErrors.seats = 'Enter a whole number from 0 to 1,000,000.';
     }
+    if (image && !imageTypes.includes(image.type)) nextErrors.image = 'Choose a JPEG, PNG or WebP image.';
+    if (image && image.size > maxImageSize) nextErrors.image = 'Choose an image up to 5 MB.';
     setErrors(nextErrors);
     setProblem('');
     if (Object.keys(nextErrors).length > 0) {
@@ -64,7 +70,7 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
       startsAt: event && start === initialStart ? event.startsAt : date.toISOString(), ticketPrice,
     };
     try {
-      const saved = event ? await updateEvent(event.id, input) : await createEvent({ ...input, availableSeats });
+      const saved = event ? await updateEvent(event.id, input, image) : await createEvent({ ...input, availableSeats }, image);
       onSaved(saved.name + (event ? ' updated.' : ' created.'));
     } catch (reason) {
       setProblem(apiError(reason, 'Could not save this event. Please try again.'));
@@ -85,6 +91,16 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
             aria-invalid={Boolean(errors.name)} onChange={(input) => setValue('name', input.target.value)} /></Field>
           <Field label="Venue" error={errors.venue} className="full-field"><input name="venue" maxLength={120} required value={values.venue}
             aria-invalid={Boolean(errors.venue)} onChange={(input) => setValue('venue', input.target.value)} /></Field>
+          <Field label="Event image (optional)" controlId={imageId} error={errors.image} className="full-field event-image-field">
+            {event?.imageUrl && <img src={event.imageUrl} alt="" width={128} height={72} />}
+            <input id={imageId} name="image" type="file" accept={imageTypes.join(',')} disabled={pending}
+              aria-invalid={Boolean(errors.image)} aria-describedby={imageId + '-help' + (errors.image ? ' ' + imageId + '-error' : '')}
+              onChange={(input) => {
+                setImage(input.target.files?.[0]);
+                setErrors((current) => ({ ...current, image: undefined }));
+              }} />
+            <small id={imageId + '-help'}>JPEG, PNG or WebP · Up to 5 MB</small>
+          </Field>
           <Field label="Start date and time" error={errors.start} className="full-field"><input name="start" type="datetime-local" required value={values.start}
             aria-invalid={Boolean(errors.start)} onChange={(input) => setValue('start', input.target.value)} /></Field>
           <Field label="Ticket price" error={errors.ticketPrice}><input name="ticketPrice" type="number" min={0} step="0.01" required value={values.ticketPrice}

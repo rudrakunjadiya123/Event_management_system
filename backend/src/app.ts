@@ -9,10 +9,13 @@ import { sendError } from './middlewares/errors';
 import { AppError } from './models/errors';
 import { authRouter } from './routes/auth';
 import { bookingsRouter } from './routes/bookings';
+import { eventImagesRouter } from './routes/event-images';
 import { eventsRouter } from './routes/events';
 import { authService } from './services/auth';
 import { bookingService } from './services/bookings';
 import { eventService } from './services/events';
+import { createImageStorage } from './services/image-storage';
+import { eventImagePath } from './models/event-image';
 
 export interface AppOptions {
   db: PrismaClient;
@@ -40,8 +43,10 @@ export function createApp({ db, settings, clock = () => new Date() }: AppOptions
   const auth = authService(db, settings);
   const authenticate = requireAuth(auth, settings.JWT_SECRET);
   const bookings = bookingService(db, clock);
+  const imageStorage = createImageStorage(settings);
   app.use('/api/auth', authRouter(auth, settings));
-  app.use('/api/events', eventsRouter(authenticate, eventService(db, clock), bookings));
+  app.use('/api/events', eventsRouter(authenticate, eventService(db, clock, imageStorage), bookings));
+  app.use(eventImagePath, eventImagesRouter(imageStorage));
   app.use('/api/bookings', bookingsRouter(authenticate, bookings));
   app.get('/api/health', async (_request, response) => {
     try {

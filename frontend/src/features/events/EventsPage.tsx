@@ -40,7 +40,7 @@ function EventCard({ event, onBook }: { event: Event; onBook: (value: Event) => 
 
   return (
     <article className="event-card" aria-label={event.name}>
-      <div className="event-photo"><img src={eventPhoto(event.category)} alt="" width={760} height={380} loading="lazy" /></div>
+      <div className="event-photo"><img src={event.imageUrl ?? eventPhoto(event.category)} alt="" width={760} height={380} loading="lazy" /></div>
       <div className="event-body">
         <div className="card-overline"><span className="category-label">{event.category}</span></div>
         <h3>{event.name}</h3>

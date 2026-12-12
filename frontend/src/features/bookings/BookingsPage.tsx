@@ -18,7 +18,7 @@ function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: (value
 
   return (
     <article className="booking-card" aria-label={event.name}>
-      <img className="booking-photo" src={eventPhoto(event.category)} width={240} height={150} alt="" />
+      <img className="booking-photo" src={event.imageUrl ?? eventPhoto(event.category)} width={240} height={150} alt="" />
       <div className="booking-content">
         <h2>{event.name}</h2>
         <p className="event-detail"><CalendarDays size={16} aria-hidden="true" /><time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time></p>

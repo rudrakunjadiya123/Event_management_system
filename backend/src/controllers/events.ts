@@ -1,12 +1,13 @@
 import type { RequestHandler } from 'express';
 import { validated } from '../middlewares/validation';
-import { addSeatsSchema, createEventSchema, eventFiltersSchema, eventJson, idSchema, updateEventSchema } from '../models/event';
+import { addSeatsSchema, createEventSchema, eventFiltersSchema, eventJson, idSchema, updateDetailsSchema, updateEventSchema } from '../models/event';
+import { validateEventImage } from '../models/event-image';
 import type { EventService } from '../services/events';
 
 export function eventController(events: EventService) {
   return {
     async create(request, response) {
-      const event = await events.create(validated(createEventSchema, request.body));
+      const event = await events.create(validated(createEventSchema, request.body), validateEventImage(request.file));
       response.status(201).json({ event: eventJson(event) });
     },
     async list(_request, response) {
@@ -21,7 +22,8 @@ export function eventController(events: EventService) {
     },
     async update(request, response) {
       const { id } = validated(idSchema, request.params);
-      const event = await events.update(id, validated(updateEventSchema, request.body));
+      const image = validateEventImage(request.file);
+      const event = await events.update(id, validated(image ? updateEventSchema : updateDetailsSchema, request.body), image);
       response.json({ event: eventJson(event) });
     },
     async remove(request, response) {

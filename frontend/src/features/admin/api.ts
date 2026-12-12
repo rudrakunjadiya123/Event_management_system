@@ -8,13 +8,21 @@ export async function getAdminEvents(signal: AbortSignal) {
   return data.events;
 }
 
-export async function createEvent(input: EventInput & { availableSeats: number }) {
-  const { data } = await api.post<{ event: Event }>('/events', input);
+function eventBody(input: EventInput, image?: File) {
+  if (!image) return input;
+  const form = new FormData();
+  form.append('event', JSON.stringify(input));
+  form.append('image', image);
+  return form;
+}
+
+export async function createEvent(input: EventInput & { availableSeats: number }, image?: File) {
+  const { data } = await api.post<{ event: Event }>('/events', eventBody(input, image));
   return data.event;
 }
 
-export async function updateEvent(id: string, input: EventInput) {
-  const { data } = await api.put<{ event: Event }>('/events/' + id, input);
+export async function updateEvent(id: string, input: EventInput, image?: File) {
+  const { data } = await api.put<{ event: Event }>('/events/' + id, eventBody(input, image));
   return data.event;
 }
 

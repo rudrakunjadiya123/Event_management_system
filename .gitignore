@@ -12,4 +12,5 @@ coverage/
 playwright-report/
 test-results/
 .vercel/
+backend/.event-images/
 /* Incubyte Assessment*.pdf

@@ -1,5 +1,6 @@
 import { Prisma, type Event } from '@prisma/client';
 import { z } from 'zod';
+import { eventImagePath } from './event-image';
 
 export const maxCapacity = 1_000_000;
 const text = (maximum: number) => z.string().trim().min(1).max(maximum);
@@ -22,7 +23,8 @@ const detailsSchema = z.strictObject({
 });
 
 export const createEventSchema = detailsSchema.extend({ availableSeats: z.number().int().min(0).max(maxCapacity) });
-export const updateEventSchema = detailsSchema.partial().refine((details) => Object.keys(details).length > 0,
+export const updateEventSchema = detailsSchema.partial();
+export const updateDetailsSchema = updateEventSchema.refine((details) => Object.keys(details).length > 0,
   'Provide at least one event field to update.');
 export const idSchema = z.strictObject({ id: z.uuid() });
 export const addSeatsSchema = z.strictObject({ seats: z.number().int().min(1).max(maxCapacity) });
@@ -49,6 +51,9 @@ export type UpdateEvent = z.infer<typeof updateEventSchema>;
 export type EventFilters = z.infer<typeof eventFiltersSchema>;
 
 export function eventJson(event: Event) {
-  const { id, eventCode, name, venue, category, startsAt, ticketPrice, availableSeats } = event;
-  return { id, eventCode, name, venue, category, startsAt, ticketPrice: ticketPrice.toFixed(2), availableSeats };
+  const { id, eventCode, name, venue, category, startsAt, ticketPrice, availableSeats, imageKey } = event;
+  return {
+    id, eventCode, name, venue, category, startsAt, ticketPrice: ticketPrice.toFixed(2), availableSeats,
+    imageUrl: imageKey ? eventImagePath + '/' + imageKey : null,
+  };
 }

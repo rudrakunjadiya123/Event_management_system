@@ -250,6 +250,8 @@ button, a, input, select { -webkit-tap-highlight-color: #56584928; }
 .price-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 14px; font-size: 1rem; font-weight: 600; }
 .price-row strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 .event-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.event-image-field img { width: 128px; height: 72px; object-fit: cover; border-radius: 8px; }
+.event-image-field small { color: var(--muted); }
 .full-field { grid-column: 1 / -1; }
 
 .toast-region { position: fixed; right: 20px; bottom: 20px; width: min(420px, calc(100% - 40px)); z-index: 40; }
