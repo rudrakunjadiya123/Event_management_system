@@ -175,7 +175,7 @@ describe('event discovery and booking', () => {
     expect(await screen.findByRole('article', { name: upcoming.name })).toBeVisible();
   });
 
-  it('opens the ticket dialog from the keyboard and submits a precise price preview', async () => {
+  it('books from the keyboard and opens a ticket with the persisted booking reference', async () => {
     const base = route.getMockImplementation();
     route.mockImplementation((request) => {
       if (request.url?.endsWith('/book')) return { status: 201, data: { booking } };
@@ -189,6 +189,14 @@ describe('event discovery and booking', () => {
     fireEvent.change(within(dialog).getByRole('spinbutton', { name: /^tickets$/i }), { target: { value: '2' } });
     expect(within(dialog).getByText(/551\.00/)).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: /^confirm booking$/i }));
+    const ticket = await screen.findByRole('dialog', { name: 'Your ticket' });
+    expect(within(ticket).getByRole('heading', { name: upcoming.name })).toBeVisible();
+    expect(within(ticket).getByText(upcoming.venue)).toBeVisible();
+    expect(within(ticket).getByText(booking.id)).toBeVisible();
+    expect(within(ticket).getByText('Show time')).toBeVisible();
+    expect(within(ticket).getByText('Date')).toBeVisible();
+    expect(within(ticket).getByRole('img', { name: 'Booking QR code' })).toBeVisible();
+    await user.click(within(ticket).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const request = route.mock.calls.map(([value]) => value).find((value) => value.url === '/events/event-a/book');
     expect(request && parse(request)).toEqual({ tickets: 2 });
@@ -197,6 +205,29 @@ describe('event discovery and booking', () => {
 });
 
 describe('bookings and admin forms', () => {
+  it('reopens booked tickets from My Bookings and marks cancelled tickets clearly', async () => {
+    const cancelled = { ...booking, id: 'booking-out', event: soldOut, status: 'CANCELLED' };
+    const base = route.getMockImplementation();
+    route.mockImplementation((request) => request.url === '/bookings/me'
+      ? { status: 200, data: { bookings: [booking, cancelled] } }
+      : base!(request));
+
+    const user = start('/bookings');
+    const record = await screen.findByRole('article', { name: upcoming.name });
+    await user.click(within(record).getByRole('button', { name: 'View ticket' }));
+    const ticket = screen.getByRole('dialog', { name: 'Your ticket' });
+    expect(within(ticket).getByText(booking.id)).toBeVisible();
+    expect(within(ticket).getByRole('img', { name: 'Booking QR code' })).toBeVisible();
+    await user.click(within(ticket).getByRole('button', { name: 'Done' }));
+
+    const oldRecord = screen.getByRole('article', { name: soldOut.name });
+    await user.click(within(oldRecord).getByRole('button', { name: 'View ticket' }));
+    const cancelledTicket = screen.getByRole('dialog', { name: 'Your ticket' });
+    expect(within(cancelledTicket).getByText('Cancelled', { exact: true })).toBeVisible();
+    expect(within(cancelledTicket).getByText(cancelled.id)).toBeVisible();
+    expect(within(cancelledTicket).queryByRole('img', { name: 'Booking QR code' })).toBeNull();
+  });
+
   it('prompts for confirmation and gives a cancel action only to eligible bookings', async () => {
     const expired = { ...booking, id: 'booking-old', event: old };
     const cancelled = { ...booking, id: 'booking-out', event: soldOut, status: 'CANCELLED' };
