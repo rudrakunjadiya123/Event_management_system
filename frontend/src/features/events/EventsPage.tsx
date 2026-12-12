@@ -115,13 +115,13 @@ export function EventsPage() {
             <span className="sr-only">Search events</span><Search size={19} aria-hidden="true" />
             <input type="search" placeholder="Search events by name" maxLength={120} value={filters.name} onChange={(event) => setFilter('name', event.target.value)} />
           </label>
-          <label className="category-field">
-            <span className="sr-only">Category</span>
-            <select value={category} onChange={(event) => setFilter('category', event.target.value)}>
+          <div className="category-field">
+            <label className="sr-only" htmlFor="event-category">Category</label>
+            <select id="event-category" value={category} onChange={(event) => setFilter('category', event.target.value)}>
               <option value="">All categories</option>
               {knownCategories.map((item) => <option value={item} key={item}>{item}</option>)}
             </select>
-          </label>
+          </div>
           <Button className="filter-button" tone={showFilters ? 'primary' : 'secondary'} aria-expanded={showFilters} aria-controls="extra-filters" onClick={() => setShowFilters(!showFilters)}>
             <SlidersHorizontal size={17} aria-hidden="true" /> Filters{activeExtraCount > 0 && ' (' + activeExtraCount + ')'}
           </Button>
