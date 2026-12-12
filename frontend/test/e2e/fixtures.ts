@@ -16,7 +16,7 @@ type EventInput = {
   availableSeats: number;
 };
 
-const captureEvidence = process.env.AFTERLIGHT_CAPTURE_SCREENSHOTS === '1';
+const captureEvidence = process.env.AFTERLIGHT_CAPTURE_SCREENSHOTS;
 
 function requiredEnvironment(name: string) {
   const value = process.env[name];
@@ -129,10 +129,10 @@ export async function reviewView(page: Page, testInfo: TestInfo, label: string) 
     });
     expect(violations).toEqual([]);
   });
-  if (!captureEvidence) return;
+  if (captureEvidence !== '1' && captureEvidence !== label) return;
   const directory = resolve('../screenshots');
   await mkdir(directory, { recursive: true });
-  const fullPage = label !== 'booking';
+  const fullPage = label !== 'booking' && label !== 'ticket';
   if (fullPage) await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: resolve(directory, `${testInfo.project.name}-${label}.png`),

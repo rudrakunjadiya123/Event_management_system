@@ -1,4 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
+import jsQR from 'jsqr';
+import type { Booking } from '../../src/types/domain';
 import {
   admin, catalog, customer, futureDate, loginThroughUi, registerThroughUi, reviewView, seedCatalog,
 } from './fixtures';
@@ -19,11 +21,27 @@ function localDateInput(date: Date) {
   return fields.replace(' ', 'T');
 }
 
+async function readTicketQr(dialog: Locator) {
+  const side = 288;
+  const pixels = await dialog.getByRole('img', { name: 'Booking QR code' }).evaluate(async (element, size) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not read the ticket QR pixels.');
+    const image = new Image();
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(element));
+    await image.decode();
+    context.drawImage(image, 0, 0, size, size);
+    return Array.from(context.getImageData(0, 0, size, size).data);
+  }, side);
+  return jsQR(new Uint8ClampedArray(pixels), side, side, { inversionAttempts: 'dontInvert' })?.data;
+}
+
 test.beforeAll(async () => {
   await seedCatalog();
 });
 
-test('registers, restores a session, filters events, books and cancels tickets', async ({ page }, testInfo) => {
+test('registers, books, decodes and reopens a ticket, then cancels the booking', async ({ page }, testInfo) => {
   const account = customer();
   await page.goto('/login');
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
@@ -60,6 +78,8 @@ test('registers, restores a session, filters events, books and cancels tickets',
   await expect(page.getByRole('heading', { name: 'No events match your filters' })).toBeVisible();
   await category.selectOption({ label: 'Music' });
   await expect(musicCard).toBeVisible();
+  const availableBeforeBooking = Number((await musicCard.locator('.seats-left').innerText()).split(' ')[0]);
+  expect(availableBeforeBooking).toBeGreaterThanOrEqual(2);
 
   const book = withinCard(musicCard, 'Book');
   if (testInfo.project.name === 'desktop') {
@@ -74,27 +94,49 @@ test('registers, restores a session, filters events, books and cancels tickets',
     await expect(book).toBeFocused();
   }
   await book.click();
-  const bookingDialog = page.getByRole('dialog');
+  const bookingDialog = page.getByRole('dialog', { name: 'Book tickets' });
   await expect(bookingDialog).toBeVisible();
   await bookingDialog.getByLabel('Tickets', { exact: true }).fill('2');
   await expect(bookingDialog).toContainText(/₹\s*1,?500(?:\.00)?/);
   await reviewView(page, testInfo, 'booking');
-  await bookingDialog.getByRole('button', { name: 'Confirm booking' }).click();
+  const [booked] = await Promise.all([
+    page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/book')),
+    bookingDialog.getByRole('button', { name: 'Confirm booking' }).click(),
+  ]);
+  expect(booked.status()).toBe(201);
+  const { booking } = (await booked.json()) as { booking: Booking };
+  expect(booking.event.availableSeats).toBe(availableBeforeBooking - booking.tickets);
   await expect(bookingDialog).toHaveCount(0);
+  const ticket = page.getByRole('dialog', { name: 'Your ticket' });
+  await expect(ticket.getByRole('heading', { name: musicEvent.name })).toBeVisible();
+  await expect(ticket).toContainText(booking.id);
+  expect(await readTicketQr(ticket)).toBe(booking.id);
+  await reviewView(page, testInfo, 'ticket');
+  await ticket.getByRole('button', { name: 'Done' }).click();
 
   await page.getByRole('link', { name: 'My Bookings', exact: true }).click();
   const record = page.getByRole('article', { name: musicEvent.name, exact: true });
   await expect(record).toContainText(/confirmed/i);
   await expect(record).toContainText(/₹\s*1,?500(?:\.00)?/);
   await expect(record).toContainText(/2\s+tickets/i);
+  await page.reload();
+  await withinCard(record, 'View ticket').click();
+  await expect(ticket).toContainText(booking.id);
+  expect(await readTicketQr(ticket)).toBe(booking.id);
+  await ticket.getByRole('button', { name: 'Done' }).click();
   await reviewView(page, testInfo, 'my-bookings');
   await withinCard(record, 'Cancel booking').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm cancellation' }).click();
   await expect(record).toContainText(/cancelled/i);
   await expect(withinCard(record, 'Cancel booking')).toHaveCount(0);
+  await withinCard(record, 'View ticket').click();
+  await expect(ticket).toContainText('Cancelled');
+  await expect(ticket).toContainText(booking.id);
+  await expect(ticket.getByRole('img', { name: 'Booking QR code' })).toHaveCount(0);
+  await ticket.getByRole('button', { name: 'Done' }).click();
 
   await page.getByRole('link', { name: 'Explore', exact: true }).click();
-  await expect(musicCard).toContainText(/12\s+(?:seats|tickets|left)/i);
+  await expect(musicCard.locator('.seats-left')).toHaveText(availableBeforeBooking + ' seats left');
 });
 
 test('lets admins create, edit, replace artwork, add inventory and delete an unbooked event', async ({ page }, testInfo) => {

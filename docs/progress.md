@@ -16,6 +16,7 @@ The project began in a directory containing the original assessment PDF and the 
 | Dependency audits | Verified | `4238fd3`, `911beb9`; both full lockfile audits report zero findings |
 | Real browser journeys and captures | Verified | `559270f`, six Playwright scenarios and ten captures |
 | Optional event artwork | Verified locally | `c26f192` Red (five expected failures), `db006ec` Green. Final rerun passed 47 backend tests, 14 frontend tests and six desktop/mobile browser cases. Live Supabase verification requires project configuration. |
+| QR booking tickets | Verified locally | `8d4090a` Red (two expected failures), `b325632` Green. Browser tests decoded the booking ID on desktop and mobile, both at confirmation and after reopening from My Bookings. |
 | Test reports, documentation and deployment configuration | Verified locally | See the [verification report](../test-reports/verification.md) and [PDF traceability](requirements.md#submission-check). The hosted workflow awaits deployment. |
 | Authentic exports and bundle | Pending owner input | A private draft bundle is prepared for review. The planning and finished implementation transcripts must be committed before rebuilding the submission bundle. |
 

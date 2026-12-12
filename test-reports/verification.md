@@ -60,3 +60,15 @@ The 12 December 2026 follow-up ran on the same local PostgreSQL and browser setu
 | `frontend` | `npm.cmd run test:e2e` | 6 | — |
 
 Playwright verified admin creation with artwork, replacement, loading the replacement in Explore and the existing booking and access-control flows on desktop and mobile. The backend checked the Supabase Storage HTTP adapter with stubbed network responses. Live Supabase access still requires a bucket and server configuration. The backend dependency audit reported zero findings after adding multipart support.
+
+## QR ticket follow-up
+
+The frontend renders a ticket from the persisted booking response with `qrcode.react`. Playwright rendered the SVG and used an independent decoder to read the exact booking ID before and after reopening the ticket from My Bookings. Both browser projects checked that a cancelled ticket shows its reference and cancellation status. The first desktop run timed out after booking. The resulting confirmed fixture left two fewer seats for the subsequent mobile test, so the inventory check now verifies each scenario's own starting balance. The repeat run used a fresh PostgreSQL test schema.
+
+| Directory | Command | Passed |
+| --- | --- | ---: |
+| `backend` | `npm.cmd test -- --reporter=dot` | 47 |
+| `frontend` | `npm.cmd run test:coverage -- --reporter=dot` | 15 |
+| `frontend` | `npm.cmd run test:e2e` | 6 |
+
+Frontend line coverage was 75.50%. Frontend lint, typecheck, build and the dependency audit completed successfully. Desktop and mobile ticket captures are available from the [README](../README.md#screenshots).

@@ -137,6 +137,10 @@ See the [test report](test-reports/verification.md) for commands and measured re
 | Bookings | `POST /events/:id/book`, `GET /bookings/me`, `POST /bookings/:id/cancel` |
 | Health | `GET /health` |
 
+## Booking tickets
+
+A confirmed booking opens a ticket with the event name, date, local show time, venue, quantity, booking total and reference. The React QR code contains the booking ID. Use **My Bookings → View ticket** to reopen it after navigation or reload. Cancelled bookings keep their ticket details and status. Confirmed bookings display the QR code.
+
 ## Screenshots
 
 Playwright captured these screens from the running app against native PostgreSQL with isolated test data.
@@ -148,6 +152,7 @@ Playwright captured these screens from the running app against native PostgreSQL
 | Sign in | [Desktop](screenshots/desktop-sign-in.png) | [Mobile](screenshots/mobile-sign-in.png) |
 | Event discovery | [Desktop](screenshots/desktop-events.png) | [Mobile](screenshots/mobile-events.png) |
 | Ticket booking | [Desktop](screenshots/desktop-booking.png) | [Mobile](screenshots/mobile-booking.png) |
+| Confirmed QR ticket | [Desktop](screenshots/desktop-ticket.png) | [Mobile](screenshots/mobile-ticket.png) |
 | My Bookings | [Desktop](screenshots/desktop-my-bookings.png) | [Mobile](screenshots/mobile-my-bookings.png) |
 | Admin console | [Desktop](screenshots/desktop-admin.png) | [Mobile](screenshots/mobile-admin.png) |
 
