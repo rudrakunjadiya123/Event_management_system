@@ -48,3 +48,15 @@ Backend coverage includes runtime modules under `src/` and excludes the process 
 - An advisory scan found affected dependencies before the upgrade. The patched backend lockfile was generated with npm 11.8.0 after npm 10's resolver failed to construct a fresh tree, then installed successfully with npm 10.9.2.
 
 The [test plan](../docs/test-plan.md) maps requirement IDs to sources and the [progress tracker](../docs/progress.md) lists the Git checkpoints. The hosted platform workflow and hosted cookies await an optional deployment.
+
+## Optional event artwork follow-up
+
+The 12 December 2026 follow-up ran on the same local PostgreSQL and browser setup. Four new API cases and one component case failed at the Red checkpoint before implementation. The additive Prisma migration passed on both isolated and local development databases. The local catalog still had six demo events after migration.
+
+| Directory | Command | Passed | Line coverage |
+| --- | --- | ---: | ---: |
+| `backend` | `npm.cmd run coverage -- --reporter=dot` | 47 | 93.97% |
+| `frontend` | `npm.cmd run test:coverage -- --reporter=dot` | 14 | 74.76% |
+| `frontend` | `npm.cmd run test:e2e` | 6 | — |
+
+Playwright verified admin creation with artwork, replacement, loading the replacement in Explore and the existing booking and access-control flows on desktop and mobile. The backend checked the Supabase Storage HTTP adapter with stubbed network responses. Live Supabase access still requires a bucket and server configuration. The backend dependency audit reported zero findings after adding multipart support.

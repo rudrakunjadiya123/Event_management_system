@@ -7,7 +7,13 @@ The repository contains configuration for Vercel and Render backed by Supabase P
 1. Create or select the deployment database and use a unique PostgreSQL password. If a password was shared during development, rotate it before configuring hosting.
 2. Set Render's `DATABASE_URL` to the application's PostgreSQL connection URI. The Supabase shared transaction pooler on port 6543 supports Prisma with `pgbouncer=true`. A persistent Node service can also use the shared session pooler with suitable pool sizing.
 3. Set `DIRECT_URL` to the Supabase session-mode URI on port 5432 or an accessible direct connection, so Prisma migrations can use a session-persistent connection.
-4. Percent-encode the password component in both URIs. To obtain the URI values use the Supabase project Connect panel. [Supabase Prisma guide](https://supabase.com/docs/guides/database/prisma)
+4. Percent-encode the password component in both URIs. Add `schema=afterlight` to both connection URIs for a dedicated Prisma schema. The committed migrations create the app tables in that schema. Open **Table Editor** and choose `afterlight` to view them after migration. Migrating the schema creates tables while local rows stay in the local PostgreSQL database. [Supabase Prisma guide](https://supabase.com/docs/guides/database/prisma)
+
+### Event image storage
+
+In **Storage → Buckets**, create a public bucket called `event-images` for event artwork. Set the max file size to 5 MB and allow `image/jpeg`, `image/png` and `image/webp`. Public reads let the browser render event cards. The Express admin authorization check controls uploads and replacements.
+
+In the backend environment set `EVENT_IMAGE_STORAGE=supabase`, `SUPABASE_URL` to the project's HTTPS base URL, and `SUPABASE_STORAGE_KEY` to a server-only Supabase secret API key. An existing service role key is also supported. Set `SUPABASE_IMAGE_BUCKET` if you chose a different bucket name. Put the key in Render's secret settings or the ignored local `backend/.env`. Image objects appear under **Storage → event-images**, and the `Event` table contains the key. [Storage uploads](https://supabase.com/docs/guides/storage/uploads/standard-uploads) · [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 
 ## Render API
 

@@ -1,6 +1,6 @@
 # Afterlight
 
-Afterlight is an event discovery and ticket booking app built for the Incubyte TDD Kata. Members can register, discover upcoming events, book tickets and cancel eligible bookings. Administrators manage events and add inventory. PostgreSQL keeps event availability, original booking totals and cancellation history.
+Afterlight is an event discovery and ticket booking app built for the Incubyte TDD Kata. Members can register, discover upcoming events, book tickets and cancel eligible bookings. Administrators manage events, upload optional artwork and add inventory. PostgreSQL keeps event availability, original booking totals and cancellation history.
 
 - **Frontend** · React, TypeScript, Vite, Tailwind CSS, React Router and Axios
 - **Backend** · Express, TypeScript, PostgreSQL, Prisma, Zod, bcrypt and JWT
@@ -62,6 +62,9 @@ Open `http://localhost:5173`. The Vite proxy sends `/api` to `http://127.0.0.1:4
 | Backend | `BCRYPT_ROUNDS` | Optional hashing cost |
 | Backend | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Optional administrator seed credentials and display name |
 | Backend | `SEED_DEMO` | Set to `true` to seed demo events |
+| Backend | `EVENT_IMAGE_STORAGE` | `filesystem` for local files or `supabase` for the hosted Storage bucket |
+| Backend | `EVENT_IMAGE_DIRECTORY` | Directory for local artwork, defaults to `backend/.event-images` when running through the backend npm scripts |
+| Backend | `SUPABASE_URL`, `SUPABASE_STORAGE_KEY`, `SUPABASE_IMAGE_BUCKET` | Hosted Storage project URL, server-only secret and public bucket name. The default bucket is `event-images`. |
 | Frontend | `VITE_PROXY_TARGET` | Optional local Vite proxy target |
 | Vercel | `RENDER_BACKEND_ORIGIN` | HTTPS origin of the deployed Render backend, used at deployment time |
 
@@ -74,6 +77,10 @@ npm --prefix backend run db:seed
 ```
 
 The seed can create demo events independently of admin provisioning. Re-running the admin seed with a new password changes the seeded admin's password. If a regular member already owns the requested email, choose a different admin address. Remove the seed password from the environment when done. Sign in as the administrator to use the event console.
+
+### Where event data goes
+
+The local app writes to the PostgreSQL database named in `backend/.env`. With the documented local setup, open `afterlight_dev` and look for the `User`, `Event`, `Booking` and `RefreshToken` tables. The admin form accepts optional JPEG, PNG and WebP artwork up to 5 MB. The event record stores the object key. The image bytes go to the local image directory or to Supabase Storage, depending on `EVENT_IMAGE_STORAGE`. To create the tables in a Supabase project, configure the hosted database and run the migrations. Existing local rows remain in the local database. [Supabase setup](docs/deployment.md#supabase)
 
 ## Verify
 

@@ -15,6 +15,7 @@ The project began in a directory containing the original assessment PDF and the 
 | Frontend | Verified | `b1f992c` Red (9 expected failures), `df9d9ef` Green; `ab3f74a` Red (2 session regressions), `959b4e2` Green (13 total passing) |
 | Dependency audits | Verified | `4238fd3`, `911beb9`; both full lockfile audits report zero findings |
 | Real browser journeys and captures | Verified | `559270f`, six Playwright scenarios and ten captures |
+| Optional event artwork | Verified locally | `c26f192` Red (five expected failures), `db006ec` Green. Final rerun passed 47 backend tests, 14 frontend tests and six desktop/mobile browser cases. Live Supabase verification requires project configuration. |
 | Test reports, documentation and deployment configuration | Verified locally | See the [verification report](../test-reports/verification.md) and [PDF traceability](requirements.md#submission-check). The hosted workflow awaits deployment. |
 | Authentic exports and bundle | Pending owner input | A private draft bundle is prepared for review. The planning and finished implementation transcripts must be committed before rebuilding the submission bundle. |
 

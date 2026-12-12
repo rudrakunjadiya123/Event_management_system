@@ -32,3 +32,4 @@ The [progress tracker](progress.md) records completed checks, resulting commits 
 | API-05, OWN-02 | [Booking and transactional inventory](../backend/test/integration/booking.test.ts) |
 | API-06, API-07, OWN-02 | [Booking history, inventory additions and cancellation](../backend/test/integration/booking-management.test.ts) |
 | WEB-01 to WEB-04, OWN-03 | [Frontend integration](../frontend/test/integration/app.test.tsx), [exact ticket price previews](../frontend/test/unit/format.test.ts), [real browser flows](../frontend/test/e2e/booking.spec.ts) |
+| Optional event artwork | [PostgreSQL and image persistence](../backend/test/integration/event-images.test.ts), [Supabase request contract](../backend/test/unit/image-storage.test.ts), [admin form](../frontend/test/integration/event-image-form.test.tsx), [desktop and mobile create and replace flow](../frontend/test/e2e/booking.spec.ts) |

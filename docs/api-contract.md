@@ -56,7 +56,9 @@ Create body example:
 }
 ```
 
-An event response adds `id` and serializes `startsAt` in UTC. `eventCode` uses 2 to 32 ASCII letters, digits or hyphens and is normalized to uppercase. `name` and `venue` accept up to 120 characters each. `category` accepts up to 48 characters. `ticketPrice` accepts a JSON number or a decimal string, with a range of `0` through `9999999999.99` and up to two decimal places. Create requires integer `availableSeats` between 0 and 1,000,000. Availability can be increased with the separate add-seats route. The admin listing is an extension used by the admin screen.
+An event response adds `id` and the nullable `imageUrl`, and serializes `startsAt` in UTC. `eventCode` uses 2 to 32 ASCII letters, digits or hyphens and is normalized to uppercase. `name` and `venue` accept up to 120 characters each. `category` accepts up to 48 characters. `ticketPrice` accepts a JSON number or a decimal string, with a range of `0` through `9999999999.99` and up to two decimal places. Create requires integer `availableSeats` between 0 and 1,000,000. Availability can be increased with the separate add-seats route. The admin listing is an extension used by the admin screen.
+
+To provide artwork with `POST /events` or `PUT /events/:id`, send `multipart/form-data`. The `event` field is a JSON string with the same fields as the JSON API. The `image` part contains one JPEG, PNG or WebP file up to 5 MB. Use `{}` as the event field to replace only the image. An edit without a file keeps the current artwork. The API returns `400 INVALID_IMAGE` for an unsupported or mismatched file, `413 IMAGE_TOO_LARGE` for oversized files and `502 IMAGE_STORAGE_UNAVAILABLE` if storage rejects the upload. The URL serves public artwork separately from event and booking records.
 
 `GET /events/search?name=print&venue=pune&category=workshop&startsFrom=2031-01-01T00:00:00Z&startsTo=2031-01-31T23:59:59Z&minPrice=500&maxPrice=1000` combines all supplied conditions. Text fields match literal substrings case-insensitively. Date and price bounds are inclusive. Results are ordered by start time and then ID. An inverted range returns `400`.
 

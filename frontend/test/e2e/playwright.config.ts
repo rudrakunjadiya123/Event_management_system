@@ -76,6 +76,8 @@ export default defineConfig({
         ADMIN_EMAIL: adminEmail,
         ADMIN_PASSWORD: adminPassword,
         SEED_DEMO: 'false',
+        EVENT_IMAGE_STORAGE: 'filesystem',
+        EVENT_IMAGE_DIRECTORY: resolve('test-results', 'e2e-event-images', runId),
       },
     },
     {

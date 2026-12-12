@@ -97,7 +97,7 @@ test('registers, restores a session, filters events, books and cancels tickets',
   await expect(musicCard).toContainText(/12\s+(?:seats|tickets|left)/i);
 });
 
-test('lets admins create, edit, add inventory and delete an unbooked event', async ({ page }, testInfo) => {
+test('lets admins create, edit, replace artwork, add inventory and delete an unbooked event', async ({ page }, testInfo) => {
   const code = testInfo.project.name === 'desktop' ? 'COURTYARD-01' : 'COURTYARD-02';
   const name = 'Ceramics in the Courtyard';
   const updatedName = 'Ceramics at Dusk';
@@ -114,14 +114,18 @@ test('lets admins create, edit, add inventory and delete an unbooked event', asy
   await dialog.getByLabel('Start date and time', { exact: true }).fill(localDateInput(futureDate(20)));
   await dialog.getByLabel('Ticket price', { exact: true }).fill('950.00');
   await dialog.getByLabel('Available seats', { exact: true }).fill('8');
+  await dialog.getByLabel('Event image (optional)', { exact: true }).setInputFiles('src/assets/gallery.jpg');
   await dialog.getByRole('button', { name: 'Save event', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 
   const created = page.getByRole('article', { name, exact: true });
   await expect(created).toBeVisible();
   await withinCard(created, 'Edit').click();
+  const initialImage = await dialog.locator('img').getAttribute('src');
+  expect(initialImage).toMatch(/^\/api\/event-images\/.+\.jpg$/);
   await dialog.getByLabel('Event name', { exact: true }).fill(updatedName);
   await dialog.getByLabel('Ticket price', { exact: true }).fill('975.00');
+  await dialog.getByLabel('Event image (optional)', { exact: true }).setInputFiles('src/assets/dinner.jpg');
   await dialog.getByRole('button', { name: 'Save event', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 
@@ -134,6 +138,14 @@ test('lets admins create, edit, add inventory and delete an unbooked event', asy
   await expect(updated).toContainText(/13\s+available/i);
   await reviewView(page, testInfo, 'admin');
 
+  await page.getByRole('link', { name: 'Explore', exact: true }).click();
+  const image = page.getByRole('article', { name: updatedName, exact: true }).locator('img');
+  await expect(image).toHaveAttribute('src', /^\/api\/event-images\/.+\.jpg$/);
+  expect(await image.getAttribute('src')).not.toBe(initialImage);
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate((element) => element instanceof HTMLImageElement ? element.naturalWidth : 0))
+    .toBeGreaterThan(0);
+  await page.getByRole('link', { name: 'Admin', exact: true }).click();
   await withinCard(updated, 'Delete').click();
   await dialog.getByRole('button', { name: 'Delete event', exact: true }).click();
   await expect(updated).toHaveCount(0);
