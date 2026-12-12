@@ -6,6 +6,8 @@ import helmet from 'helmet';
 import type { Settings } from './config/settings';
 import { sendError } from './middlewares/errors';
 import { AppError } from './models/errors';
+import { authRouter } from './routes/auth';
+import { authService } from './services/auth';
 
 export interface AppOptions {
   db: PrismaClient;
@@ -26,6 +28,7 @@ export function createApp({ db, settings }: AppOptions) {
   }));
   app.use(express.json({ limit: '16kb' }));
   app.use(cookieParser());
+  app.use('/api/auth', authRouter(authService(db, settings), settings));
   app.get('/api/health', async (_request, response) => {
     try {
       await db.$queryRaw`SELECT 1`;
