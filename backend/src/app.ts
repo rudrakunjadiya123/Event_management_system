@@ -10,6 +10,7 @@ import { AppError } from './models/errors';
 import { authRouter } from './routes/auth';
 import { eventsRouter } from './routes/events';
 import { authService } from './services/auth';
+import { bookingService } from './services/bookings';
 import { eventService } from './services/events';
 
 export interface AppOptions {
@@ -34,7 +35,7 @@ export function createApp({ db, settings, clock = () => new Date() }: AppOptions
   const auth = authService(db, settings);
   const authenticate = requireAuth(auth, settings.JWT_SECRET);
   app.use('/api/auth', authRouter(auth, settings));
-  app.use('/api/events', eventsRouter(authenticate, eventService(db, clock)));
+  app.use('/api/events', eventsRouter(authenticate, eventService(db, clock), bookingService(db, clock)));
   app.get('/api/health', async (_request, response) => {
     try {
       await db.$queryRaw`SELECT 1`;
