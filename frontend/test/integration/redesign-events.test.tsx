@@ -1,5 +1,5 @@
 import type { InternalAxiosRequestConfig } from 'axios';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../../src/App';
@@ -78,6 +78,48 @@ it('restores bookmarked filters from the URL and removes them individually', asy
   await user.click(screen.getByRole('button', { name: 'Clear filters' }));
   expect(window.location.search).toBe('');
   expect(screen.getByRole('searchbox', { name: 'Search events' })).toHaveValue('');
+});
+
+it('keeps both filter changes made before the router renders', async () => {
+  start('/events');
+  await screen.findByRole('article', { name: event.name });
+  const search = screen.getByRole('searchbox', { name: 'Search events' });
+  const category = screen.getByRole('combobox', { name: 'Category' });
+
+  act(() => {
+    fireEvent.change(search, { target: { value: 'Blue Hour' } });
+    fireEvent.change(category, { target: { value: 'Music' } });
+  });
+
+  expect(Object.fromEntries(new URLSearchParams(window.location.search))).toMatchObject({ name: 'Blue Hour', category: 'Music' });
+  await waitFor(() => expect(route.mock.calls.some(([request]) =>
+    request.url === '/events/search' && request.params.name === 'Blue Hour' && request.params.category === 'Music')).toBe(true));
+});
+
+it('keeps newer results when the previous filter request finishes late', async () => {
+  let finishPrevious!: (response: Reply) => void;
+  const previous = new Promise<Reply>((resolve) => { finishPrevious = resolve; });
+  const original = route.getMockImplementation()!;
+  const latest = { ...event, name: 'New search result' };
+  route.mockImplementation((request) => {
+    if (request.url !== '/events/search') return original(request);
+    if (request.params.name === 'Previous') return previous;
+    return { status: 200, data: { events: [latest] } };
+  });
+  start('/events');
+  await screen.findByRole('article', { name: event.name });
+  const search = screen.getByRole('searchbox', { name: 'Search events' });
+  fireEvent.change(search, { target: { value: 'Previous' } });
+  await waitFor(() => expect(route.mock.calls.some(([request]) => request.params?.name === 'Previous')).toBe(true));
+  fireEvent.change(search, { target: { value: 'New' } });
+  await screen.findByRole('article', { name: latest.name });
+
+  await act(async () => {
+    finishPrevious({ status: 200, data: { events: [event] } });
+    await previous;
+  });
+  expect(screen.getByRole('article', { name: latest.name })).toBeVisible();
+  expect(screen.queryByRole('article', { name: event.name })).not.toBeInTheDocument();
 });
 
 it('preserves discovery filters through a detail visit and the Back to events link', async () => {
