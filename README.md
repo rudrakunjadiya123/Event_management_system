@@ -175,25 +175,6 @@ These captures come from Playwright runs against local PostgreSQL test fixtures.
 
 [All captures](screenshots/) · [Before the redesign](screenshots/before/)
 
-## Deployment
-
-Deploy the API using [render.yaml](render.yaml) and set `DATABASE_URL` and `DIRECT_URL` to your Supabase connection URLs. Set `FRONTEND_ORIGINS` to the Vercel app’s HTTPS origin. Deploy `frontend/` on Vercel and set `RENDER_BACKEND_ORIGIN` to the Render API origin. [The Vercel configuration](frontend/vercel.mjs) proxies `/api` to Render.
-
-For hosted artwork, use `EVENT_IMAGE_STORAGE=supabase` and the backend-only Storage settings in [backend/.env.example](backend/.env.example). The event row stores the object key, and the bucket stores the JPEG, PNG, or WebP file. Locally, artwork defaults to the backend’s `.event-images` directory. Hosted browser verification remains pending.
-
-The booking flow ends at ticket confirmation. Prices are in INR, and the QR code contains the booking reference. Payment processing and QR scanning at entry are outside the project scope.
-
-## Assessment submission
-
-1. Check the implementation and evidence against the assessment. The local requirement checklist is in `docs/requirements.md`.
-2. Save the original AI conversation exports in `prompts/` and review them for credential redactions permitted by the PDF. The generated prompt collections are development aids. [Conversation folder](prompts/)
-3. Commit the intended submission files. To prepare a private bundle, run the commands below from the root with a fresh bare clone path. Verify the bundle before uploading through the assessment link.
-
-```sh
-git clone --bare --single-branch --branch main --no-tags . .local-tools/submission.git
-git --git-dir=.local-tools/submission.git bundle create 'Your Full Name.bundle' --all
-git bundle verify 'Your Full Name.bundle'
-```
 
 ## My AI Usage
 
