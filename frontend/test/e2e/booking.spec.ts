@@ -142,6 +142,8 @@ test('registers, books, decodes and reopens a ticket, then cancels the booking',
 test('lets admins create, edit, replace artwork, add inventory and delete an unbooked event', async ({ page }, testInfo) => {
   const name = 'Ceramics in the Courtyard';
   const updatedName = 'Ceramics at Dusk';
+  const description = 'Learn to shape and glaze a bowl.';
+  const updatedDescription = 'Build a bowl by hand.\nMaterials and firing are included.';
 
   await loginThroughUi(page, admin);
   await page.getByRole('link', { name: 'Admin', exact: true }).click();
@@ -151,6 +153,7 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   await expect(dialog.getByLabel('Event code', { exact: true })).toHaveCount(0);
   await dialog.getByLabel('Event name', { exact: true }).fill(name);
   await dialog.getByLabel('Venue', { exact: true }).fill('The Courtyard, Bengaluru');
+  await dialog.getByLabel('Description (optional)', { exact: true }).fill(description);
   await dialog.getByRole('combobox', { name: 'Category', exact: true }).selectOption('Arts');
   await dialog.getByLabel('Start date and time', { exact: true }).fill(localDateInput(futureDate(20)));
   await dialog.getByLabel('Ticket price', { exact: true }).fill('950.00');
@@ -167,9 +170,11 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   const generatedCode = await code.inputValue();
   expect(generatedCode).toMatch(/^EVT-[A-F0-9]{28}$/);
   await expect(dialog.getByRole('combobox', { name: 'Category', exact: true })).toHaveValue('Arts');
+  await expect(dialog.getByLabel('Description (optional)', { exact: true })).toHaveValue(description);
   const initialImage = await dialog.locator('img').getAttribute('src');
   expect(initialImage).toMatch(/^\/api\/event-images\/.+\.jpg$/);
   await dialog.getByLabel('Event name', { exact: true }).fill(updatedName);
+  await dialog.getByLabel('Description (optional)', { exact: true }).fill(updatedDescription);
   await dialog.getByLabel('Ticket price', { exact: true }).fill('975.00');
   await dialog.getByLabel('Event image (optional)', { exact: true }).setInputFiles('src/assets/dinner.jpg');
   await dialog.getByRole('button', { name: 'Save event', exact: true }).click();
@@ -192,6 +197,14 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   await image.scrollIntoViewIfNeeded();
   await expect.poll(() => image.evaluate((element) => element instanceof HTMLImageElement ? element.naturalWidth : 0))
     .toBeGreaterThan(0);
+  await page.getByRole('link', { name: updatedName, exact: true }).click();
+  await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1, name: updatedName })).toBeVisible();
+  await expect(page.getByText(updatedDescription)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Book tickets' })).toBeEnabled();
+  await page.reload();
+  await expect(page.getByText(updatedDescription)).toBeVisible();
+  await reviewView(page, testInfo, 'event-detail');
   await page.getByRole('link', { name: 'Admin', exact: true }).click();
   await withinCard(updated, 'Delete').click();
   await dialog.getByRole('button', { name: 'Delete event', exact: true }).click();

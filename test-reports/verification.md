@@ -76,3 +76,17 @@ Frontend line coverage was 75.50%. Frontend lint, typecheck, build and the depen
 ## Admin event creation follow-up
 
 On 13 December 2026 the Red checkpoint reproduced missing generated codes and the absent category dropdown. The Green rerun passed 48 backend tests, 16 frontend tests and six Playwright scenarios with native PostgreSQL. Both applications passed lint, type checking and production builds. The browser scenarios created events with optional artwork and verified that editing preserved the server-generated code and selected category.
+
+## Event descriptions and detail pages
+
+On 13 December 2026 the Red checkpoint `72283ca` reproduced two API failures and two frontend failures. The Green commit `bb3d37c` added optional descriptions and a signed-in event detail route.
+
+| Directory | Command | Passed |
+| --- | --- | ---: |
+| `backend` | `npm.cmd test` | 50 |
+| `frontend` | `npm.cmd test` | 17 |
+| `frontend` | `npm.cmd run test:e2e` | 6 |
+
+Both applications passed `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd run build`. Tests used isolated native PostgreSQL. The first browser pass timed out in the desktop booking journey while the new detail flow passed on both layouts. A fresh-schema rerun passed every browser case. Desktop and mobile Playwright checks verified description editing, direct reload, artwork and layout. The frontend integration suite exercised booking from the detail page.
+
+The additive Prisma migration ran against Supabase. The description column was readable for all six existing event records. A read-only live check through the restarted local app matched an existing Supabase event and verified that the same endpoint returns `401` when signed out.

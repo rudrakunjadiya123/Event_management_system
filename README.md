@@ -1,6 +1,6 @@
 # Afterlight
 
-Afterlight is an event discovery and ticket booking app built for the Incubyte TDD Kata. Members can register, discover upcoming events, book tickets and cancel eligible bookings. Administrators manage events, upload optional artwork and add inventory. PostgreSQL keeps event availability, original booking totals and cancellation history.
+Afterlight is an event discovery and ticket booking app built for the Incubyte TDD Kata. Members can register, open dedicated event pages, book tickets and cancel eligible bookings. Administrators manage events, add descriptions and optional artwork, and add inventory. PostgreSQL keeps event availability, original booking totals and cancellation history.
 
 - **Frontend** · React, TypeScript, Vite, Tailwind CSS, React Router and Axios
 - **Backend** · Express, TypeScript, PostgreSQL, Prisma, Zod, bcrypt and JWT
@@ -134,7 +134,7 @@ See the [test report](test-reports/verification.md) for commands and measured re
 | Feature | Routes under `/api` |
 | --- | --- |
 | Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
-| Discovery | `GET /events`, `GET /events/search` |
+| Discovery | `GET /events`, `GET /events/search`, `GET /events/:id` |
 | Admin | `GET /events/admin`, `POST /events`, `PUT /events/:id`, `DELETE /events/:id`, `POST /events/:id/add-seats` |
 | Bookings | `POST /events/:id/book`, `GET /bookings/me`, `POST /bookings/:id/cancel` |
 | Health | `GET /health` |
@@ -157,6 +157,7 @@ Playwright captured these screens from the running app against native PostgreSQL
 | Confirmed QR ticket | [Desktop](screenshots/desktop-ticket.png) | [Mobile](screenshots/mobile-ticket.png) |
 | My Bookings | [Desktop](screenshots/desktop-my-bookings.png) | [Mobile](screenshots/mobile-my-bookings.png) |
 | Admin console | [Desktop](screenshots/desktop-admin.png) | [Mobile](screenshots/mobile-admin.png) |
+| Event details | [Desktop](screenshots/desktop-event-detail.png) | [Mobile](screenshots/mobile-event-detail.png) |
 
 ## Deployment and submission
 

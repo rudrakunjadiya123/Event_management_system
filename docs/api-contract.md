@@ -37,6 +37,7 @@ Access tokens expire after 15 minutes. The `afterlight_refresh` cookie lasts sev
 | `GET /events` | Signed in | None | `200`, `{"events":[...]}` for upcoming events |
 | `GET /events/search` | Signed in | Optional query fields below | `200`, `{"events":[...]}` |
 | `GET /events/admin` | Admin | None | `200`, `{"events":[...]}` including past events |
+| `GET /events/:id` | Signed in | Event UUID in path | `200`, `{"event":{...}}` including past events |
 | `POST /events` | Admin | Create schema below | `201`, `{"event":{...}}` |
 | `PUT /events/:id` | Admin | One or more event detail fields, for example `{"ticketPrice":"1050.00"}` | `200`, `{"event":{...}}` |
 | `DELETE /events/:id` | Admin | Event ID in path | `204`, empty body |
@@ -47,6 +48,7 @@ Create body example:
 ```json
 {
   "name": "Printmaking After Hours",
+  "description": "Make a small print and take it home. Materials are provided.",
   "venue": "Studio 42, Pune",
   "category": "Workshop",
   "startsAt": "2031-01-18T18:30:00+05:30",
@@ -56,6 +58,8 @@ Create body example:
 ```
 
 An event response includes `id`, `eventCode` and the nullable `imageUrl`. It serializes `startsAt` in UTC. When a creation request omits `eventCode`, the API assigns a code with the `EVT-` prefix. Explicit codes remain supported and use 2 to 32 ASCII letters, digits or hyphens. PostgreSQL enforces uniqueness after normalization to uppercase. `name` and `venue` accept up to 120 characters each. `category` accepts up to 48 characters. `ticketPrice` accepts a JSON number or a decimal string, with a range of `0` through `9999999999.99` and up to two decimal places. Create requires integer `availableSeats` between 0 and 1,000,000. Availability can be increased with the separate add-seats route. The admin listing is an extension used by the admin screen.
+
+`description` is nullable and accepts up to 2,000 characters of plain text after trimming. Omit it during an edit to keep the saved description. Pass `null` or a blank string to clear it. Event details are available by UUID for active records, including events that have started. An unknown or deleted event returns `404 EVENT_NOT_FOUND`.
 
 To provide artwork with `POST /events` or `PUT /events/:id`, send `multipart/form-data`. The `event` field is a JSON string with the same fields as the JSON API. The `image` part contains one JPEG, PNG or WebP file up to 5 MB. Use `{}` as the event field to replace only the image. An edit without a file keeps the current artwork. The API returns `400 INVALID_IMAGE` for an unsupported or mismatched file, `413 IMAGE_TOO_LARGE` for oversized files and `502 IMAGE_STORAGE_UNAVAILABLE` if storage rejects the upload. The URL serves public artwork separately from event and booking records.
 
