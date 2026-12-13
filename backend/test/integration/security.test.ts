@@ -29,3 +29,16 @@ test('the API enforces current roles and denies write methods with a read-only a
   await request(app).post('/api/events/' + event.id + '/add-seats').set('Authorization', authorization).send({ seats: 1 }).expect(403);
   expect((await db.event.findUniqueOrThrow({ where: { id: event.id } })).availableSeats).toBe(20);
 });
+
+test.each<Record<string, string>>([
+  { 'Content-Type': 'application/json; charset=iso-8859-1' },
+  { 'Content-Type': 'application/json', 'Content-Encoding': 'unsupported' },
+])('rejects an unsupported request format before writing a user (%j)', async (headers) => {
+  const response = await request(app).post('/api/auth/register').set('Origin', origin).set(headers)
+    .send(JSON.stringify({ name: 'Test member', email: 'member@example.test', password: 'local-test-password' }))
+    .expect(415);
+  expect(response.body).toEqual({
+    error: { code: 'UNSUPPORTED_BODY_FORMAT', message: 'Send JSON as UTF-8 with a supported content encoding.' },
+  });
+  expect(await db.user.count()).toBe(0);
+});

@@ -119,6 +119,43 @@ describe('account and route guards', () => {
     expect(route.mock.calls[0][0].headers.get('Authorization')).toBe('Bearer account-token');
   });
 
+  it('refreshes an expired token once for the protected account endpoint', async () => {
+    setSession({ user: { ...member, role: 'USER' }, accessToken: 'expired' });
+    route.mockImplementation(({ url, headers }) => {
+      if (url === '/auth/refresh') return { status: 200, data: { user: member, accessToken: 'fresh' } };
+      return headers.get('Authorization') === 'Bearer fresh' ? { status: 200, data: { user: member } } : { status: 401 };
+    });
+
+    const result = await api.get('/auth/me');
+    expect(result.data).toEqual({ user: member });
+    expect(route.mock.calls.map(([request]) => request.url)).toEqual(['/auth/me', '/auth/refresh', '/auth/me']);
+    expect(route.mock.calls[1][0].headers.get('Authorization')).toBeUndefined();
+  });
+
+  it('links server-side registration feedback to the field and preserves the entered form', async () => {
+    const emailError = 'Enter a valid email address.';
+    route.mockImplementation(({ url }) => url === '/auth/register'
+      ? { status: 400, data: { error: { code: 'INVALID_INPUT', message: 'Check the submitted fields and try again.', fields: { email: [emailError] } } } }
+      : { status: 401 });
+
+    const user = start('/register');
+    const email = await screen.findByRole('textbox', { name: 'Email address' });
+    const name = screen.getByRole('textbox', { name: 'Full name' });
+    const password = screen.getByLabelText('Password', { exact: true });
+    await user.type(name, 'Reva Rao');
+    await user.type(email, 'reva@example.123');
+    await user.type(password, 'local-test-password');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(await screen.findByText(emailError)).toBeVisible();
+    expect(email).toHaveFocus();
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveAccessibleDescription(emailError);
+    expect(email).toHaveValue('reva@example.123');
+    expect(name).toHaveValue('Reva Rao');
+    expect(password).toHaveValue('local-test-password');
+  });
+
   it('refreshes once for concurrent 401s and leaves a forbidden response alone', async () => {
     setSession({ user: { ...member, role: 'USER' }, accessToken: 'expired' });
     route.mockImplementation(({ url, headers }) => {
