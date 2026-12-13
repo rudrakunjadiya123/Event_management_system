@@ -402,7 +402,7 @@
   .discovery-primary-filters { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .discovery-primary-filters .discovery-search { grid-column: 1 / -1; }
   .discovery-filter-toggle { white-space: nowrap; }
-  .event-filter-sheet {
+  .modal.event-filter-sheet {
     inset: auto 0 0;
     margin: 0 auto;
     width: min(100%, 540px);
