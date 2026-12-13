@@ -14,6 +14,7 @@ export function eventsRouter(authenticate: RequestHandler, events: EventService,
   router.get('/', controller.list);
   router.get('/search', controller.search);
   router.get('/admin', requireAdmin, controller.adminList);
+  router.get('/:id', controller.details);
   router.post('/', requireAdmin, parseEventMultipart, controller.create);
   router.put('/:id', requireAdmin, parseEventMultipart, controller.update);
   router.delete('/:id', requireAdmin, controller.remove);

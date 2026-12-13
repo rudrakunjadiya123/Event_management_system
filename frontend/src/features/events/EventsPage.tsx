@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowRight, CalendarDays, MapPin, Search, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, EmptyState, Field, Problem, Skeleton } from '../../components/ui';
 import { useDeadline } from '../../hooks/useDeadline';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
@@ -44,7 +45,7 @@ function EventCard({ event, onBook }: { event: Event; onBook: (value: Event) => 
       <div className="event-photo"><img src={event.imageUrl ?? eventPhoto(event.category)} alt="" width={760} height={380} loading="lazy" /></div>
       <div className="event-body">
         <div className="card-overline"><span className="category-label">{event.category}</span></div>
-        <h3>{event.name}</h3>
+        <h3><Link className="event-card-link" to={'/events/' + event.id}>{event.name}</Link></h3>
         <p className="event-detail"><CalendarDays size={16} aria-hidden="true" /><time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time></p>
         <p className="event-detail"><MapPin size={16} aria-hidden="true" /><span>{event.venue}</span></p>
         <div className="event-bottom">

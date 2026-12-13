@@ -8,11 +8,13 @@ import { addSeats, createEvent, updateEvent } from './api';
 
 const priceFormat = /^\d{1,10}(\.\d{1,2})?$/;
 const maxSeats = 1_000_000;
+const maxDescriptionLength = 2000;
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const maxImageSize = 5 * 1024 * 1024;
 
 interface FormValues {
   name: string;
+  description: string;
   venue: string;
   category: string;
   start: string;
@@ -23,10 +25,12 @@ interface FormValues {
 export function EventForm({ event, onClose, onSaved }: { event: Event | null; onClose: () => void; onSaved: (notice: string) => void }) {
   const initialStart = event ? toLocalDateTime(event.startsAt) : '';
   const categoryId = useId();
+  const descriptionId = useId();
   const imageId = useId();
   const categories = event && !eventCategories.includes(event.category) ? [...eventCategories, event.category] : eventCategories;
   const [values, setValues] = useState<FormValues>({
     name: event?.name ?? '',
+    description: event?.description ?? '',
     venue: event?.venue ?? '',
     category: event?.category ?? '',
     start: initialStart,
@@ -42,11 +46,12 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
 
   async function submit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    const { name, venue, category, start, ticketPrice, seats } = values;
+    const { name, description, venue, category, start, ticketPrice, seats } = values;
     const date = new Date(start);
     const availableSeats = Number(seats);
     const nextErrors: typeof errors = {};
     if (!name.trim()) nextErrors.name = 'Enter the event name.';
+    if (description.trim().length > maxDescriptionLength) nextErrors.description = 'Use up to 2,000 characters.';
     if (!venue.trim()) nextErrors.venue = 'Enter the venue.';
     if (!category) nextErrors.category = 'Choose an event category.';
     if (!start || Number.isNaN(date.getTime())) nextErrors.start = 'Enter the start date and time.';
@@ -65,7 +70,7 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
 
     setPending(true);
     const input = {
-      name: name.trim(), venue: venue.trim(), category,
+      name: name.trim(), description: description.trim() || null, venue: venue.trim(), category,
       startsAt: event && start === initialStart ? event.startsAt : date.toISOString(), ticketPrice,
     };
     try {
@@ -95,6 +100,11 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
             aria-invalid={Boolean(errors.name)} onChange={(input) => setValue('name', input.target.value)} /></Field>
           <Field label="Venue" error={errors.venue} className="full-field"><input name="venue" maxLength={120} required value={values.venue}
             aria-invalid={Boolean(errors.venue)} onChange={(input) => setValue('venue', input.target.value)} /></Field>
+          <Field label="Description (optional)" controlId={descriptionId} error={errors.description} className="full-field">
+            <textarea id={descriptionId} name="description" rows={4} maxLength={maxDescriptionLength} value={values.description}
+              aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? descriptionId + '-error' : undefined}
+              onChange={(input) => setValue('description', input.target.value)} />
+          </Field>
           <Field label="Event image (optional)" controlId={imageId} error={errors.image} className="full-field event-image-field">
             {event?.imageUrl && <img src={event.imageUrl} alt="" width={128} height={72} />}
             <input id={imageId} name="image" type="file" accept={imageTypes.join(',')} disabled={pending}

@@ -17,6 +17,7 @@ const timestamp = z.iso.datetime({ offset: true }).transform((value) => new Date
 const detailsSchema = z.strictObject({
   eventCode,
   name: text(120),
+  description: z.string().trim().max(2000).transform((value) => value || null).nullable().optional(),
   venue: text(120),
   category: text(48),
   startsAt: timestamp,
@@ -55,9 +56,9 @@ export type UpdateEvent = z.infer<typeof updateEventSchema>;
 export type EventFilters = z.infer<typeof eventFiltersSchema>;
 
 export function eventJson(event: Event) {
-  const { id, eventCode, name, venue, category, startsAt, ticketPrice, availableSeats, imageKey } = event;
+  const { id, eventCode, name, description, venue, category, startsAt, ticketPrice, availableSeats, imageKey } = event;
   return {
-    id, eventCode, name, venue, category, startsAt, ticketPrice: ticketPrice.toFixed(2), availableSeats,
+    id, eventCode, name, description, venue, category, startsAt, ticketPrice: ticketPrice.toFixed(2), availableSeats,
     imageUrl: imageKey ? eventImagePath + '/' + imageKey : null,
   };
 }

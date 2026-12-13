@@ -21,3 +21,8 @@ export async function bookEvent(id: string, tickets: number) {
   const { data } = await api.post<{ booking: Booking }>('/events/' + id + '/book', { tickets });
   return data.booking;
 }
+
+export async function getEvent(id: string, signal: AbortSignal) {
+  const { data } = await api.get<{ event: Event }>('/events/' + encodeURIComponent(id), { signal });
+  return data.event;
+}

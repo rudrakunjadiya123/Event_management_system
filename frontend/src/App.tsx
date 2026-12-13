@@ -2,6 +2,7 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } fro
 import { AdminPage } from './features/admin/AdminPage';
 import { AuthPage } from './features/auth/components/AuthPage';
 import { BookingsPage } from './features/bookings/BookingsPage';
+import { EventPage } from './features/events/EventPage';
 import { EventsPage } from './features/events/EventsPage';
 import { Shell } from './layouts/Shell';
 import { AuthProvider, useAuth } from './store/auth';
@@ -35,6 +36,7 @@ function AppRoutes() {
       <Route element={<Protected />}>
         <Route element={<Shell />}>
           <Route path="events" element={<EventsPage />} />
+          <Route path="events/:id" element={<EventPage />} />
           <Route path="bookings" element={<BookingsPage />} />
           <Route path="admin" element={<AdminRoute />} />
         </Route>

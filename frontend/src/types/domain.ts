@@ -14,6 +14,7 @@ export interface Event {
   id: string;
   eventCode: string;
   name: string;
+  description?: string | null;
   venue: string;
   category: string;
   startsAt: string;

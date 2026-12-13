@@ -1,7 +1,7 @@
 import type { Event, Prisma, PrismaClient } from '@prisma/client';
 import { AppError } from '../models/errors';
 
-const eventNotFound = () => new AppError(404, 'EVENT_NOT_FOUND', 'This event could not be found.');
+export const eventNotFound = () => new AppError(404, 'EVENT_NOT_FOUND', 'This event could not be found.');
 
 export async function lockEvent(tx: Prisma.TransactionClient, id: string) {
   // Inventory mutations acquire the event lock before reading or changing booking state.

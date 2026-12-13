@@ -116,7 +116,7 @@ button, a, input, select { -webkit-tap-highlight-color: #56584928; }
 .extra-filters { display: grid; grid-template-columns: 1.35fr repeat(4, 1fr); gap: 14px; background: var(--color-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 17px; margin: -12px 0 22px; }
 .field { display: grid; align-content: start; gap: 6px; font-size: 0.875rem; color: var(--color-ink); font-weight: 600; min-width: 0; }
 .field > label { display: grid; gap: 6px; }
-.field input, .field select, .category-field select {
+.field input, .field select, .field textarea, .category-field select {
   appearance: auto;
   min-height: 44px;
   border: 1px solid #cfc6b6;
@@ -128,6 +128,7 @@ button, a, input, select { -webkit-tap-highlight-color: #56584928; }
   color: var(--color-ink);
   font: 400 0.95rem/1.3 var(--font-sans);
 }
+.field textarea { resize: vertical; }
 .category-field select { min-width: 156px; width: 100%; font-size: 0.9rem; font-weight: 500; }
 .field [aria-invalid="true"] { border-color: var(--rust); }
 .field-error { color: #8a3327; font-size: 0.8rem; font-weight: 500; }
@@ -138,7 +139,12 @@ button, a, input, select { -webkit-tap-highlight-color: #56584928; }
 .retry-block { display: grid; justify-items: start; gap: 14px; }
 
 .event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 19px; }
-.event-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--border); background: var(--color-surface); box-shadow: 0 3px 10px #38251506; }
+.event-card { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--border); background: var(--color-surface); box-shadow: 0 3px 10px #38251506; }
+.event-card-link::after { position: absolute; inset: 0; content: ''; }
+.event-card-link:hover { color: var(--rust); }
+.event-card:has(.event-card-link:focus-visible) { outline: 2px solid var(--rust); outline-offset: 3px; }
+.event-card .event-bottom .button { position: relative; }
+.event-card .event-bottom .button:disabled { pointer-events: none; }
 .event-photo { aspect-ratio: 2 / 1; overflow: hidden; background: #ddd1bd; }
 .event-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 240ms ease-out; }
 @media (hover: hover) { .event-card:hover .event-photo img { transform: scale(1.04); } }
@@ -154,6 +160,28 @@ button, a, input, select { -webkit-tap-highlight-color: #56584928; }
 .event-bottom strong { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .seats-left { font-size: .79rem; color: var(--muted); }
 .seats-left--none { color: var(--rust); }
+
+.event-page { width: min(100%, 1020px); margin-inline: auto; }
+.event-back-link { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 24px; color: var(--rust); font-size: .9rem; font-weight: 650; }
+.event-back-link:hover { text-decoration: underline; }
+.event-page .page-heading h1 { overflow-wrap: anywhere; }
+.event-page .category-label { margin-bottom: 7px; }
+.event-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 0; margin: 10px 0 0; list-style: none; color: var(--muted); }
+.event-facts li { display: flex; align-items: flex-start; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.event-facts svg { flex: none; margin-top: 2px; color: #81664c; }
+.event-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, 300px); gap: 24px; align-items: start; }
+.event-detail-photo { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--radius); background: #ddd1bd; }
+.event-description { margin-top: 26px; }
+.event-description h2, .event-ticket-panel h2 { font-size: 2.5rem; }
+.event-description p { margin-top: 8px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.event-ticket-panel { display: grid; gap: 9px; padding: 19px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--color-surface); }
+.event-ticket-panel p { color: var(--muted); font-size: .875rem; }
+.event-ticket-panel strong { font-size: 1.25rem; color: var(--color-ink); }
+.event-ticket-panel .button { margin-top: 7px; }
+
+@media (max-width: 700px) {
+  .event-detail-layout { grid-template-columns: 1fr; }
+}
 
 .interior-page { padding-top: 39px; }
 .page-heading { margin-bottom: 26px; }

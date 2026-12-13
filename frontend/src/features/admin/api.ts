@@ -1,7 +1,7 @@
 import { api } from '../../lib/api';
 import type { Event } from '../../types/domain';
 
-export type EventInput = Pick<Event, 'name' | 'venue' | 'category' | 'startsAt' | 'ticketPrice'>;
+export type EventInput = Pick<Event, 'name' | 'description' | 'venue' | 'category' | 'startsAt' | 'ticketPrice'>;
 
 export async function getAdminEvents(signal: AbortSignal) {
   const { data } = await api.get<{ events: Event[] }>('/events/admin', { signal });

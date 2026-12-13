@@ -1,0 +1,1 @@
+ALTER TABLE "Event" ADD COLUMN "description" VARCHAR(2000);

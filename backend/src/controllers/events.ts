@@ -20,6 +20,10 @@ export function eventController(events: EventService) {
     async adminList(_request, response) {
       response.json({ events: (await events.activeForAdmin()).map(eventJson) });
     },
+    async details(request, response) {
+      const { id } = validated(idSchema, request.params);
+      response.json({ event: eventJson(await events.details(id)) });
+    },
     async update(request, response) {
       const { id } = validated(idSchema, request.params);
       const image = validateEventImage(request.file);

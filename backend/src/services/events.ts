@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { AppError } from '../models/errors';
 import { maxCapacity, type CreateEvent, type EventFilters, type UpdateEvent } from '../models/event';
 import type { EventImage } from '../models/event-image';
-import { withActiveEvent } from './event-lock';
+import { eventNotFound, withActiveEvent } from './event-lock';
 import type { ImageStorage } from './image-storage';
 
 async function hasConfirmedBookings(tx: Prisma.TransactionClient, eventId: string) {
@@ -69,6 +69,12 @@ export function eventService(db: PrismaClient, clock: () => Date, storage: Image
 
     async activeForAdmin() {
       return await db.event.findMany({ where: { deletedAt: null }, orderBy: eventOrder });
+    },
+
+    async details(id: string) {
+      const event = await db.event.findUnique({ where: { id, deletedAt: null } });
+      if (!event) throw eventNotFound();
+      return event;
     },
 
     async update(id: string, input: UpdateEvent, image?: EventImage) {

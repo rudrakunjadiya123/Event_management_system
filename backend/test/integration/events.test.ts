@@ -21,7 +21,7 @@ describe('event lifecycle', () => {
     const admin = events((await member('ADMIN')).authorization);
     const created = await admin.create({ ...eventInput, eventCode: ' hall-001 ' }).expect(201);
     const { id } = created.body.event;
-    expect(created.body.event).toEqual({ id, ...eventInput, imageUrl: null });
+    expect(created.body.event).toEqual({ id, ...eventInput, description: null, imageUrl: null });
     const amended = await admin.update(id, { name: 'Evening Quartet', eventCode: 'hall-001', ticketPrice: 1200 }).expect(200);
     expect(amended.body.event).toMatchObject({ name: 'Evening Quartet', ticketPrice: '1200.00', availableSeats: 20 });
     await admin.remove(id).expect(204);
