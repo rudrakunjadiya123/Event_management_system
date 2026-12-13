@@ -1,15 +1,65 @@
-import { CalendarDays, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { Button, EmptyState, Problem, Skeleton } from '../../components/ui';
+import { Badge, Button, EmptyState, PageHeader, Price, Problem, Skeleton } from '../../components/ui';
 import { useResource } from '../../hooks/useResource';
 import { useToast } from '../../store/toast';
 import type { Event } from '../../types/domain';
-import { formatDateTime, formatPrice } from '../../utils/format';
+import { formatDateTime } from '../../utils/format';
+import { EventImage } from '../events/EventImage';
 import { deleteEvent, getAdminEvents } from './api';
 import { AddSeatsForm, EventForm } from './EventForm';
+import './admin.css';
 
-type Dialog = { kind: 'create' } | { kind: 'edit' | 'seats' | 'delete'; event: Event };
+type EventAction = { kind: 'edit' | 'seats' | 'delete'; event: Event };
+type Dialog = { kind: 'create' } | EventAction;
+
+function EventTable({ events, onAction }: { events: Event[]; onAction: (dialog: EventAction) => void }) {
+  return (
+    <div className="admin-table-frame">
+      <table className="admin-table" role="table">
+        <caption className="sr-only">Events</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            {['Event', 'Category', 'Schedule & venue', 'Price', 'Availability', 'Actions'].map((label) =>
+              <th key={label} scope="col" role="columnheader">{label}</th>)}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {events.map((event) => <tr key={event.id} role="row" aria-label={event.name}>
+            <th scope="row" role="rowheader" className="admin-table-event">
+              <div className="admin-event-name">
+                <EventImage event={event} className="admin-thumbnail" alt="" width={56} height={48} />
+                <div><strong>{event.name}</strong><span className="admin-event-code">{event.eventCode}</span></div>
+              </div>
+            </th>
+            <td role="cell" className="admin-table-category"><Badge>{event.category}</Badge></td>
+            <td role="cell" className="admin-table-schedule">
+              <time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time>
+              <span>{event.venue}</span>
+            </td>
+            <td role="cell">
+              <span className="admin-mobile-label" aria-hidden="true">Price</span>
+              <Price value={event.ticketPrice} />
+            </td>
+            <td role="cell">
+              <span className="admin-mobile-label" aria-hidden="true">Availability</span>
+              {event.availableSeats === 0 ? <Badge tone="warning">Sold out</Badge>
+                : <span className="admin-seat-count">{event.availableSeats.toLocaleString('en-IN')} available</span>}
+            </td>
+            <td role="cell" className="admin-table-actions">
+              <div className="admin-event-actions">
+                <Button tone="secondary" onClick={() => onAction({ kind: 'edit', event })}>Edit</Button>
+                <Button tone="secondary" onClick={() => onAction({ kind: 'seats', event })}>Add seats</Button>
+                <Button tone="quiet" className="admin-delete-action" onClick={() => onAction({ kind: 'delete', event })}>Delete</Button>
+              </div>
+            </td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export function AdminPage() {
   const events = useResource(getAdminEvents, 'Could not load event management. Please try again.');
@@ -25,30 +75,15 @@ export function AdminPage() {
   }
 
   return (
-    <section className="interior-page">
-      <header className="page-heading page-heading--with-action">
-        <div><h1>Manage events</h1><p>Create listings, edit details, and manage seat availability.</p></div>
-        <Button onClick={() => setDialog({ kind: 'create' })}><Plus size={19} aria-hidden="true" />Create event</Button>
-      </header>
-      {events.status === 'loading' && <Skeleton label="Loading managed events" />}
-      {events.status === 'error' && <div className="retry-block"><Problem>{events.error}</Problem>
+    <section className="interior-page admin-workspace">
+      <PageHeader title="Manage events" description="Create listings, edit event details, and manage ticket inventory."
+        actions={<Button onClick={() => setDialog({ kind: 'create' })}><Plus size={19} aria-hidden="true" />Create event</Button>} />
+      {events.status === 'loading' && !events.data?.length && <Skeleton label="Loading managed events" />}
+      {events.status === 'error' && <div className="admin-retry"><Problem>{events.error}</Problem>
         <Button tone="secondary" onClick={events.reload}>Try again</Button>
       </div>}
-      {events.status === 'ready' && (events.data?.length ? <div className="list-grid">
-        {events.data.map((event) => <article className="admin-row" key={event.id} aria-label={event.name}>
-          <div>
-            <div className="admin-kicker"><span className="category-label">{event.category}</span><span>{event.eventCode}</span></div>
-            <h2>{event.name}</h2>
-            <p className="event-detail"><CalendarDays size={16} aria-hidden="true" /><time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time><span>· {event.venue}</span></p>
-            <p className="admin-inventory">{event.availableSeats} available · {formatPrice(event.ticketPrice)}</p>
-          </div>
-          <div className="admin-actions">
-            <Button tone="secondary" onClick={() => setDialog({ kind: 'edit', event })}>Edit</Button>
-            <Button tone="secondary" onClick={() => setDialog({ kind: 'seats', event })}>Add seats</Button>
-            <Button tone="quiet" className="text-danger" onClick={() => setDialog({ kind: 'delete', event })}>Delete</Button>
-          </div>
-        </article>)}
-      </div> : <EmptyState title="No events to manage"><p>Create an event to publish it in discovery.</p></EmptyState>)}
+      {events.data?.length ? <EventTable events={events.data} onAction={setDialog} /> : events.status === 'ready' &&
+        <EmptyState title="No events to manage"><p>Create an event to add it to the catalog.</p></EmptyState>}
       {dialog?.kind === 'create' && <EventForm event={null} onClose={dismiss} onSaved={saved} />}
       {dialog?.kind === 'edit' && <EventForm event={dialog.event} onClose={dismiss} onSaved={saved} />}
       {dialog?.kind === 'seats' && <AddSeatsForm event={dialog.event} onClose={dismiss} onSaved={saved} />}

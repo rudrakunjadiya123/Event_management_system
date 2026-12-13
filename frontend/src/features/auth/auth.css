@@ -1,0 +1,70 @@
+.afterlight-auth {
+  min-block-size: 100svh;
+  padding-block-end: clamp(24px, 5vw, 64px);
+}
+
+.afterlight-auth-header {
+  display: flex;
+  align-items: center;
+  min-block-size: 70px;
+}
+
+.afterlight-auth-layout {
+  display: grid;
+  max-inline-size: 1130px;
+  margin-block-start: clamp(12px, 3vh, 32px);
+}
+
+.afterlight-auth-photo { display: none; }
+
+.afterlight-auth-panel {
+  display: grid;
+  min-inline-size: 0;
+  align-items: center;
+  padding: clamp(24px, 5vw, 56px) clamp(20px, 5vw, 64px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.afterlight-auth-content {
+  inline-size: 100%;
+  max-inline-size: 420px;
+  margin-inline: auto;
+}
+
+.afterlight-auth-content h1 {
+  margin: 0;
+  font: 800 clamp(1.875rem, 3.5vw, 2.5rem)/1.15 var(--font-display);
+  letter-spacing: -.04em;
+}
+
+.afterlight-auth-intro {
+  margin: 8px 0 28px;
+  color: var(--muted);
+}
+
+.afterlight-auth-form { display: grid; gap: 16px; }
+.afterlight-auth-form > .button { inline-size: 100%; margin-block-start: 4px; }
+.afterlight-password { position: relative; min-inline-size: 0; }
+.afterlight-password input { inline-size: 100%; padding-inline-end: 52px; }
+.afterlight-password > .button { position: absolute; inset-block: 0; inset-inline-end: 0; }
+.afterlight-auth-hint { margin: 0; color: var(--muted); font-size: .8125rem; }
+.afterlight-auth-switch { margin: 24px 0 0; color: var(--muted); font-size: .9rem; }
+.afterlight-auth-switch a { color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: .18em; }
+.afterlight-auth-switch a:hover { color: var(--primary-hover); }
+
+@media (width >= 820px) {
+  .afterlight-auth-layout {
+    grid-template-columns: minmax(0, .99fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .afterlight-auth-photo {
+    display: block;
+    min-block-size: clamp(510px, 66vh, 650px);
+    border-radius: 20px;
+    background: var(--ink) url('../../assets/theatre.jpg') 54% center / cover no-repeat;
+  }
+}

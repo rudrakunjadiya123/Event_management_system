@@ -310,7 +310,7 @@ describe('bookings and admin forms', () => {
         : { events: [{ ...upcoming, category: 'Stage' }] },
     }));
     const user = start('/admin');
-    const eventRow = await screen.findByRole('article', { name: upcoming.name });
+    const eventRow = await screen.findByRole('row', { name: upcoming.name });
     await user.click(within(eventRow).getByRole('button', { name: /^edit$/i }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('textbox', { name: /event name/i })).toHaveValue(upcoming.name);
