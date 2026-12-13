@@ -1,31 +1,39 @@
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Compass, ShieldAlert, Sparkles } from 'lucide-react';
 import { AdminPage } from './features/admin/AdminPage';
 import { AuthPage } from './features/auth/components/AuthPage';
 import { BookingsPage } from './features/bookings/BookingsPage';
 import { EventPage } from './features/events/EventPage';
 import { EventsPage } from './features/events/EventsPage';
-import { Shell } from './layouts/Shell';
+import { Brand, Shell } from './layouts/Shell';
 import { AuthProvider, useAuth } from './store/auth';
 import { ToastProvider } from './store/toast';
 
 function Protected() {
   const { user } = useAuth();
   const location = useLocation();
-  return user ? <Outlet /> : <Navigate to="/login" state={{ returnTo: location.pathname }} replace />;
+  return user ? <Outlet /> : <Navigate to="/login" state={{ returnTo: location.pathname + location.search }} replace />;
 }
 
-function StatusPage({ title, description }: { title: string; description: string }) {
-  return <section className="status-page"><h1>{title}</h1><p>{description}</p>
-    <Link to="/events" className="button button--primary">Explore events</Link></section>;
+function StatusPage({ title, description, forbidden = false }: { title: string; description: string; forbidden?: boolean }) {
+  const Icon = forbidden ? ShieldAlert : Compass;
+  return <section className="status-page">
+    <span className="empty-icon"><Icon size={24} aria-hidden="true" /></span>
+    <h1>{title}</h1><p>{description}</p>
+    <Link to="/events" className="button button--primary">Explore events</Link>
+  </section>;
 }
 
 function AdminRoute() {
-  return useAuth().user?.role === 'ADMIN' ? <AdminPage /> : <StatusPage title="Access denied" description="Only administrators can manage events." />;
+  return useAuth().user?.role === 'ADMIN'
+    ? <AdminPage /> : <StatusPage title="Access denied" description="Only administrators can manage events." forbidden />;
 }
 
 function AppRoutes() {
-  const { initializing } = useAuth();
-  if (initializing) return <main className="initializing" role="status" aria-label="Restoring session">Opening Afterlight…</main>;
+  const { user, initializing } = useAuth();
+  if (initializing) return <main className="initializing"><div role="status" aria-label="Restoring session">
+    <span className="brand-mark"><Sparkles size={19} aria-hidden="true" /></span>Opening Afterlight…
+  </div></main>;
   const missing = <StatusPage title="Page not found" description="The page you're looking for could not be found." />;
 
   return (
@@ -41,7 +49,9 @@ function AppRoutes() {
           <Route path="admin" element={<AdminRoute />} />
         </Route>
       </Route>
-      <Route path="*" element={<main>{missing}</main>} />
+      {user
+        ? <Route element={<Shell />}><Route path="*" element={missing} /></Route>
+        : <Route path="*" element={<><header className="auth-top container"><Brand /></header><main className="container">{missing}</main></>} />}
     </Routes>
   );
 }

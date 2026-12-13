@@ -1,7 +1,11 @@
 import { AlertCircle, CalendarX2, LoaderCircle, X } from 'lucide-react';
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import {
+  cloneElement, isValidElement, useEffect, useId, useRef,
+  type ComponentProps, type ReactNode,
+} from 'react';
+import { formatPrice } from '../utils/format';
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ComponentProps<'button'> & {
   tone?: 'primary' | 'secondary' | 'quiet' | 'danger';
   pending?: boolean;
 };
@@ -16,13 +20,59 @@ export function Button({ tone = 'primary', pending = false, className = '', disa
   );
 }
 
-export function Field({ label, error, className = '', controlId, children }: {
-  label: string; error?: string; className?: string; controlId?: string; children: ReactNode;
+export function IconButton({ tone = 'quiet', className = '', ...props }: ButtonProps) {
+  return <Button tone={tone} className={'icon-button ' + className} {...props} />;
+}
+
+export function Input({ className = '', ...props }: ComponentProps<'input'>) {
+  return <input {...props} className={'input-control ' + className} />;
+}
+
+export function Select({ className = '', ...props }: ComponentProps<'select'>) {
+  return <select {...props} className={'input-control ' + className} />;
+}
+
+export function Textarea({ className = '', ...props }: ComponentProps<'textarea'>) {
+  return <textarea {...props} className={'input-control ' + className} />;
+}
+
+export function Badge({ tone = 'neutral', className = '', children }: {
+  tone?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; className?: string; children: ReactNode;
 }) {
+  return <span className={'badge badge--' + tone + ' ' + className}>{children}</span>;
+}
+
+export function Card({ className = '', ...props }: ComponentProps<'article'>) {
+  return <article className={'card ' + className} {...props} />;
+}
+
+export function PageHeader({ title, description, actions, children }: {
+  title: string; description?: string; actions?: ReactNode; children?: ReactNode;
+}) {
+  return <header className={'page-heading' + (actions ? ' page-heading--with-action' : '')}>
+    <div>{children}<h1>{title}</h1>{description && <p>{description}</p>}</div>
+    {actions && <div className="page-heading-actions">{actions}</div>}
+  </header>;
+}
+
+export function Price({ value, className = '', children }: { value: string; className?: string; children?: ReactNode }) {
+  return <span className={'price ' + className}><strong>{formatPrice(value)}</strong>{children}</span>;
+}
+
+export function Field({ label, error, className = '', controlId, children }: {
+  label: ReactNode; error?: string; className?: string; controlId?: string; children: ReactNode;
+}) {
+  const generatedId = useId();
+  const errorId = (controlId ?? generatedId) + '-error';
+  const control = !controlId && error && isValidElement<{ 'aria-describedby'?: string; 'aria-invalid'?: boolean }>(children)
+    ? cloneElement(children, {
+      'aria-describedby': [children.props['aria-describedby'], errorId].filter(Boolean).join(' '),
+      'aria-invalid': true,
+    }) : children;
   return (
     <div className={'field ' + className}>
-      {controlId ? <><label htmlFor={controlId}>{label}</label>{children}</> : <label><span>{label}</span>{children}</label>}
-      {error && <span className="field-error" role="alert" id={controlId ? controlId + '-error' : undefined}>{error}</span>}
+      {controlId ? <><label htmlFor={controlId}>{label}</label>{control}</> : <label><span>{label}</span>{control}</label>}
+      {error && <span className="field-error" role="alert" id={errorId}>{error}</span>}
     </div>
   );
 }
@@ -50,38 +100,46 @@ export function Skeleton({ label, cards = false }: { label: string; cards?: bool
   );
 }
 
-export function Modal({ title, children, onClose, busy = false }: {
+export function Modal({ title, children, onClose, busy = false, size = 'default', className = '', description, initialFocus }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   busy?: boolean;
+  size?: 'default' | 'wide';
+  className?: string;
+  description?: string;
+  initialFocus?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
     const trigger = document.activeElement;
     node.showModal();
+    if (initialFocus) node.querySelector<HTMLElement>(initialFocus)?.focus();
     return () => {
       node.close();
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
-  }, []);
+  }, [initialFocus]);
 
   return (
-    <dialog ref={dialog} className="modal" aria-labelledby={titleId} onCancel={(event) => {
+    <dialog ref={dialog} className={'modal modal--' + size + ' ' + className} aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined} onCancel={(event) => {
       event.preventDefault();
       if (!busy) onClose();
     }}>
       <div className="modal-content">
         <header className="modal-header">
           <h2 id={titleId}>{title}</h2>
-          <Button tone="quiet" className="icon-button" aria-label="Close dialog" onClick={onClose} disabled={busy}>
+          <IconButton aria-label="Close dialog" onClick={onClose} disabled={busy}>
             <X size={20} aria-hidden="true" />
-          </Button>
+          </IconButton>
         </header>
+        {description && <p className="modal-description" id={descriptionId}>{description}</p>}
         {children}
       </div>
     </dialog>
