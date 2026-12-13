@@ -108,3 +108,7 @@ The pre-redesign archive passed all six original browser cases. The Red commit `
 The final browser suite checked eight journeys across desktop and Pixel 7, plus one reflow scenario. It performed 136 reflow checks across 17 views at 320, 375, 390, 768, 1024, 1440 and 1920 CSS px. The eighth layout used 720 × 500 CSS px to represent reflow at 200% zoom on a 1440 × 1000 viewport. Browser-native zoom remains unverified. Automated axe checks on captured views used WCAG 2.0, 2.1 and 2.2 A/AA tags. The browser also exercised keyboard menu and modal behavior, real bookings and cancellations, QR decoding, session restoration, protected navigation and admin CRUD.
 
 A read-only Edge smoke test against the running Supabase-backed app verified the redesign on all six saved event pages with their linked images. Browser-computed contrast measured 6.36:1 for primary action text and 3.54:1 for the search control boundary. [Before and after screenshots](../README.md#screenshots)
+
+### Create Event field alignment
+
+The browser tests at Red commit `3d43f38` reproduced the required-marker placement and overlapping price-control regions on desktop and mobile. After the fix, both admin Playwright cases and all 33 frontend tests passed. The browser checks compare each asterisk to its label row and confirm that the rupee prefix occupies its own space alongside the editable amount. [Desktop capture](../screenshots/desktop-create-event.png), [mobile capture](../screenshots/mobile-create-event.png)

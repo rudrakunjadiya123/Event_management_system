@@ -68,6 +68,10 @@ function focusFirstError(form: HTMLFormElement, errors: FieldErrors) {
   if (control instanceof HTMLElement) control.focus();
 }
 
+function RequiredLabel({ children }: { children: string }) {
+  return <span className="admin-required-label">{children}<span aria-hidden="true" /></span>;
+}
+
 function EventPreview({ values, imageUrl }: { values: FormValues; imageUrl?: string | null }) {
   const heading = useId();
   const schedule = new Date(values.start);
@@ -198,6 +202,7 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
   }
 
   const imageHintId = formId + '-image-hint';
+  const priceCurrencyId = formId + '-price-currency';
   return (
     <Modal title={event ? 'Edit event' : 'Create event'} size="wide" className="admin-editor-dialog" busy={pending}
       onClose={requestClose} initialFocus='[name="name"]'>
@@ -206,11 +211,11 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
           <div className="admin-form-groups">
             <fieldset className="admin-form-section" disabled={pending}>
               <legend>Basic details</legend>
-              <Field label="Event name" controlId={field('name').id} error={errors.name}>
+              <Field label={<RequiredLabel>Event name</RequiredLabel>} controlId={field('name').id} error={errors.name}>
                 <Input {...field('name')} maxLength={120} required value={values.name} placeholder="e.g. Jazz in the Courtyard"
                   onChange={(input) => setValue('name', input.target.value)} />
               </Field>
-              <Field label="Category" controlId={field('category').id} error={errors.category}>
+              <Field label={<RequiredLabel>Category</RequiredLabel>} controlId={field('category').id} error={errors.category}>
                 <Select {...field('category')} required value={values.category} onChange={(input) => setValue('category', input.target.value)}>
                   <option value="" disabled>Choose a category</option>
                   {categories.map((category) => <option key={category}>{category}</option>)}
@@ -226,23 +231,24 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
             </fieldset>
             <fieldset className="admin-form-section" disabled={pending}>
               <legend>Schedule &amp; venue</legend>
-              <Field label="Start date and time" controlId={field('start').id} error={errors.start}>
+              <Field label={<RequiredLabel>Start date and time</RequiredLabel>} controlId={field('start').id} error={errors.start}>
                 <Input {...field('start')} type="datetime-local" required value={values.start} onChange={(input) => setValue('start', input.target.value)} />
               </Field>
-              <Field label="Venue" controlId={field('venue').id} error={errors.venue}>
+              <Field label={<RequiredLabel>Venue</RequiredLabel>} controlId={field('venue').id} error={errors.venue}>
                 <Input {...field('venue')} maxLength={120} required value={values.venue} placeholder="e.g. The Glasshouse, Bengaluru"
                   onChange={(input) => setValue('venue', input.target.value)} />
               </Field>
             </fieldset>
             <fieldset className="admin-form-section" disabled={pending}>
               <legend>Ticketing</legend>
-              <Field label="Ticket price" controlId={field('ticketPrice').id} error={errors.ticketPrice}>
+              <Field label={<RequiredLabel>Ticket price</RequiredLabel>} controlId={field('ticketPrice').id} error={errors.ticketPrice}>
                 <div className="admin-price-input"><span aria-hidden="true">₹</span>
-                  <Input {...field('ticketPrice')} type="number" min={0} step="0.01" required value={values.ticketPrice}
+                  <Input {...field('ticketPrice', priceCurrencyId)} type="number" min={0} step="0.01" required value={values.ticketPrice}
                     onChange={(input) => setValue('ticketPrice', input.target.value)} />
                 </div>
+                <span id={priceCurrencyId} className="sr-only">Amount in Indian rupees</span>
               </Field>
-              {!event && <Field label="Available seats" controlId={field('seats').id} error={errors.seats}>
+              {!event && <Field label={<RequiredLabel>Available seats</RequiredLabel>} controlId={field('seats').id} error={errors.seats}>
                 <Input {...field('seats')} type="number" min={0} max={maxSeats} step={1} required value={values.seats}
                   onChange={(input) => setValue('seats', input.target.value)} />
               </Field>}

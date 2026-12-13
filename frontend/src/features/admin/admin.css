@@ -55,13 +55,30 @@
 .admin-form-section:last-child { padding-block-end: 0; border-block-end: 0; }
 .admin-form-section > legend { margin-block-end: 12px; padding: 0; color: var(--ink); font-weight: 800; }
 .admin-form-section .field { min-inline-size: 0; }
-.admin-form-section .field:has(:required) > label { display: block; }
-.admin-form-section .field:has(:required) > label::after { content: ' *' / ''; color: var(--danger); }
+.admin-required-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.admin-required-label > span { flex: none; color: var(--danger); }
+.admin-required-label > span::before { content: '*'; }
 .admin-field-wide { grid-column: 1 / -1; }
 .admin-code-input { font-family: ui-monospace, monospace; font-size: .8125rem; background: var(--canvas); }
-.admin-price-input { position: relative; }
-.admin-price-input > span { position: absolute; inset-inline-start: 13px; inset-block-start: 50%; transform: translateY(-50%); color: var(--muted); }
-.admin-form-section .admin-price-input > input { inline-size: 100%; padding-inline-start: 32px; }
+.admin-price-input {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  border-radius: var(--control-radius);
+}
+.admin-price-input > span {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: var(--canvas);
+  border: 1px solid var(--control-border);
+  border-inline-end: 0;
+  border-start-start-radius: var(--control-radius);
+  border-end-start-radius: var(--control-radius);
+}
+.admin-form-section .admin-price-input > input { border-start-start-radius: 0; border-end-start-radius: 0; }
+.admin-price-input:has(> input[aria-invalid="true"]) > span { border-color: var(--danger); }
+.admin-price-input:has(> input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 3px; }
+.admin-price-input > input:focus-visible { outline: none; }
 .admin-upload {
   display: flex;
   align-items: flex-start;
