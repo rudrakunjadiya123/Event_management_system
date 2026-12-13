@@ -47,7 +47,7 @@ Start with P0 for correctness, security and submission. P1 improves daily use an
 - **36 · Responsive design and accessibility.** Check the price prefix, long venue names and grouped admin dialogs at 320 px and 200% browser zoom. The existing test uses the 720 × 500 zoom-equivalent viewport.
 - **37 · Micro-interactions.** Try the menu, dialog transitions and booking updates with reduced motion enabled. Does the app still signal pending, confirmed and error states clearly?
 - **38 · Accessibility.** Open the booking and cancellation dialogs with the keyboard. Check safe initial focus, Escape, focus restoration and whether the sticky footer leaves the focused input visible.
-- **39 · Frontend testing.** Add a deferred Axios response to test two fast filter changes in `redesign-events.test.tsx`. Does an older response ever overwrite the latest results?
+- **39 · Frontend testing · Selected.** Change the search name and category in quick succession. Do both reach the URL and the API? Hold an older Axios response to check that it cannot overwrite newer results.
 
 ## P2 · Measure, simplify and prepare
 
@@ -79,3 +79,17 @@ Start with P0 for correctness, security and submission. P1 improves daily use an
 | 15, 50, 51 and 54 | Strengthen submission and hosting evidence | Native exports and hosted verification depend on access or authorization |
 
 Keep review-only findings, proposed ideas and executed changes distinguishable. The verification report records commands and measured outcomes. [Verification report](../test-reports/verification.md)
+
+## Executed follow-ups
+
+| Prompt | Result |
+| --- | --- |
+| 01 | Traced the assessment routes to the Express routers, auth guards and their existing test suites. The matrix remains the source for submission status. |
+| 02 | Read-only Supabase reconciliation found six saved events, six linked artwork keys and zero differences between seats held and confirmed ticket totals. |
+| 03 | Two HTTP tests reproduced 500 responses for unsupported body formats. Both now return 415 before writing a user. |
+| 04 | `/auth/me` now uses the existing one-refresh, one-retry rule. The refresh request itself carries no bearer token. |
+| 05 | API validation messages appear on the relevant sign-up field and the form focuses it. The browser journey corrects a rejected email and completes sign-up with the preserved values. |
+| 06 | A new test uses separate PostgreSQL connections to check that an event is either booked or deleted in the race. It verifies inventory, booking status and soft deletion. |
+| 15 | The baseline bundle matched `main` and all 46 existing commits had the required trailer separation. The original session exports are tracked in the manifest. |
+| 39 | Playwright and an RTL test reproduced the lost search filter. Consecutive edits now build on the current URL. The late-response check confirmed the existing cancellation behavior. |
+| 50 | A local config check confirmed API rewrite order, SPA fallback and rejection of malformed backend origins. Hosted behavior requires a deployed environment. |

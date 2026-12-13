@@ -112,3 +112,19 @@ A read-only Edge smoke test against the running Supabase-backed app verified the
 ### Create Event field alignment
 
 The browser tests at Red commit `3d43f38` reproduced the required-marker placement and overlapping price-control regions on desktop and mobile. After the fix, both admin Playwright cases and all 33 frontend tests passed. The browser checks compare each asterisk to its label row and confirm that the rupee prefix occupies its own space alongside the editable amount. [Desktop capture](../screenshots/desktop-create-event.png), [mobile capture](../screenshots/mobile-create-event.png)
+
+## Code-grounded follow-up review
+
+**Date** 13 December 2026. The audit covered the assessment routes, Prisma schema and migrations, request and session handling, React workflows, tests, deployment configuration and Git evidence. Its 54 prioritized prompts and execution outcomes are recorded in the [follow-up collection](../docs/follow-up-prompts.md).
+
+| Check | Command from the named app directory | Result |
+| --- | --- | --- |
+| Backend | `npm.cmd run coverage -- --reporter=dot` | 53 passed, 94.13% line coverage |
+| Frontend | `npm.cmd run test:coverage -- --reporter=dot` | 37 passed, 88.14% line coverage |
+| Desktop and mobile Edge | `npm.cmd run test:e2e` in `frontend` | 9 passed in the final run |
+
+The first Red checkpoint `4575ff8` reproduced four failures. The API returned 500 for unsupported charset and encoding. The account endpoint skipped refresh, and registration showed only a form-level error for a server-rejected email. The production fixes landed in `9697e35`. The new PostgreSQL race case passed on the original booking and deletion implementation and was committed separately in `f53f6fe`.
+
+The first complete Edge run passed eight scenarios and found one desktop filter failure. A rapid category edit dropped the search name before navigation state rendered. The RTL regression at `fb67eff` reproduced the dropped filter. The fix in `eaffce9` merges edits against the URL that BrowserRouter has already committed. The separate late-response test passed against the existing request cancellation path.
+
+The backend and browser suites used isolated native PostgreSQL. The frontend integration tests used a controlled network adapter with the production Axios interceptors. Both applications passed lint, type checking and production builds. A read-only Supabase aggregate found six events with artwork and no inventory discrepancies. The local Vercel configuration check verified that the API rewrite precedes the SPA fallback and rejects a malformed backend origin. Hosted verification is pending deployment.
