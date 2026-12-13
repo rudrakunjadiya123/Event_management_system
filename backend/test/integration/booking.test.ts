@@ -84,4 +84,32 @@ describe('ticket bookings', () => {
       await other.db.$disconnect();
     }
   });
+
+  test('serializes event deletion and a competing booking on separate connections', async () => {
+    const [buyer, admin] = await Promise.all([member(), member('ADMIN')]);
+    const event = await storedEvent({ availableSeats: 1 });
+    const other = secondConnection();
+    try {
+      const [booking, deletion] = await Promise.all([
+        book(buyer.authorization, event.id, { tickets: 1 }),
+        request(other.app).delete('/api/events/' + event.id).set('Authorization', admin.authorization),
+      ]);
+
+      const saved = await db.event.findUniqueOrThrow({ where: { id: event.id }, include: { bookings: true } });
+      if (booking.status === 201) {
+        expect(deletion.status).toBe(409);
+        expect(deletion.body.error.code).toBe('CONFIRMED_BOOKINGS');
+        expect(saved).toMatchObject({
+          deletedAt: null, availableSeats: 0, bookings: [{ userId: buyer.user.id, status: 'CONFIRMED', tickets: 1 }],
+        });
+      } else {
+        expect(deletion.status).toBe(204);
+        expect(booking.status).toBe(404);
+        expect(booking.body.error.code).toBe('EVENT_NOT_FOUND');
+        expect(saved).toMatchObject({ deletedAt: fixedNow, availableSeats: 1, bookings: [] });
+      }
+    } finally {
+      await other.db.$disconnect();
+    }
+  });
 });
