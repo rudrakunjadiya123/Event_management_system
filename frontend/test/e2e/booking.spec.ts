@@ -50,7 +50,25 @@ test('registers, books, decodes and reopens a ticket, then cancels the booking',
   await expect(page.getByRole('button', { name: 'Create account', exact: true })).toBeVisible();
   await reviewView(page, testInfo, 'register');
 
-  await registerThroughUi(page, account);
+  const name = page.getByLabel('Full name', { exact: true });
+  const email = page.getByLabel('Email address', { exact: true });
+  const password = page.getByLabel('Password', { exact: true });
+  await name.fill(account.name);
+  await email.fill('maya@example.123');
+  await password.fill(account.password);
+  const register = page.getByRole('button', { name: 'Create account', exact: true });
+  const rejection = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/auth/register');
+  await register.click();
+  expect((await rejection).status()).toBe(400);
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveAccessibleDescription(/invalid email/i);
+  await expect(email).toBeFocused();
+  await expect(name).toHaveValue(account.name);
+  await expect(password).toHaveValue(account.password);
+
+  await email.fill(account.email);
+  await register.click();
+  await expect(page).toHaveURL(/\/events\/?$/);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login\/?$/);
   const getRefreshCookie = async () => (await page.context().cookies(appOrigin + '/api/auth/refresh'))

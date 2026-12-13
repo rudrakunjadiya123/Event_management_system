@@ -121,6 +121,7 @@ A cancellation changes the status to `CANCELLED`, sets `cancelledAt` and restore
 | `404` | Missing route or record |
 | `409` | Duplicate or conflicting state |
 | `413` | Request body exceeds the size limit |
+| `415` | Unsupported JSON charset or content encoding (`UNSUPPORTED_BODY_FORMAT`) |
 | `429` | Authentication request rate limit exceeded |
 | `500` | Unexpected server failure |
 | `503` | Database unavailable at the readiness check |

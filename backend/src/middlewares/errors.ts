@@ -23,6 +23,9 @@ function mapError(error: unknown): AppError {
   if (error && typeof error === 'object' && 'type' in error) {
     if (error.type === 'entity.parse.failed') return new AppError(400, 'INVALID_JSON', 'Send a valid JSON request.');
     if (error.type === 'entity.too.large') return new AppError(413, 'BODY_TOO_LARGE', 'This request body is too large.');
+    if (error.type === 'charset.unsupported' || error.type === 'encoding.unsupported') {
+      return new AppError(415, 'UNSUPPORTED_BODY_FORMAT', 'Send JSON as UTF-8 with a supported content encoding.');
+    }
   }
   return new AppError(500, 'INTERNAL_ERROR', 'Something went wrong. Please try again.');
 }

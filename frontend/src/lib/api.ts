@@ -78,7 +78,8 @@ api.interceptors.response.use((response) => {
 }, async (error: unknown) => {
   if (!axios.isAxiosError(error)) throw error;
   const config = error.config as Request | undefined;
-  if (!config || !session || config.accountId !== session.user.id || error.response?.status !== 401 || config.url?.startsWith('/auth/') || leaving) {
+  const path = config?.url?.split('?')[0] ?? '';
+  if (!config || !session || config.accountId !== session.user.id || error.response?.status !== 401 || publicAuthPaths.has(path) || leaving) {
     throw error;
   }
   const requestToken = AxiosHeaders.from(config.headers).get('Authorization');

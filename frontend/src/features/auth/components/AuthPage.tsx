@@ -1,5 +1,6 @@
+import { isAxiosError } from 'axios';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Button, Field, IconButton, Input, Problem } from '../../../components/ui';
 import { Brand } from '../../../layouts/Shell';
@@ -9,6 +10,7 @@ import { logIn, register } from '../api/session';
 import '../auth.css';
 
 type ErrorFields = { name?: string; email?: string; password?: string };
+type ValidationIssue = { error?: { code?: string; fields?: Partial<Record<keyof ErrorFields, string[]>> } };
 const emailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const memberRoutes = new Set(['/events', '/bookings', '/admin']);
 const eventRoute = /^\/events\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -20,11 +22,26 @@ function authenticatedDestination(candidate: unknown) {
   return candidate.split('#', 1)[0];
 }
 
+function authFieldErrors(reason: unknown, isRegister: boolean): ErrorFields {
+  const errors: ErrorFields = {};
+  if (!isAxiosError<ValidationIssue>(reason) || reason.response?.status !== 400) return errors;
+  const issue = reason.response.data?.error;
+  if (issue?.code !== 'INVALID_INPUT') return errors;
+
+  const fields = isRegister ? ['name', 'email', 'password'] as const : ['email', 'password'] as const;
+  for (const field of fields) {
+    const messages = issue.fields?.[field];
+    if (Array.isArray(messages) && typeof messages[0] === 'string' && messages[0]) errors[field] = messages[0];
+  }
+  return errors;
+}
+
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const isRegister = mode === 'register';
   const { user } = useAuth();
   const location = useLocation();
   const formId = useId();
+  const form = useRef<HTMLFormElement>(null);
   const submitting = useRef(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -34,6 +51,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [problem, setProblem] = useState('');
   const [pending, setPending] = useState(false);
   const action = isRegister ? 'Create account' : 'Log in';
+
+  useEffect(() => {
+    const first = Object.keys(errors)[0];
+    if (pending || !first) return;
+    // API errors arrive while form inputs are disabled. Focus after they are enabled again.
+    const field = form.current?.elements.namedItem(first);
+    if (field instanceof HTMLInputElement) field.focus();
+  }, [errors, pending]);
 
   if (user) {
     return <Navigate to={authenticatedDestination(location.state?.returnTo)} replace />;
@@ -51,10 +76,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     else if (isRegister && password.length < 12) nextErrors.password = 'Use at least 12 characters.';
     else if (new TextEncoder().encode(password).length > 72) nextErrors.password = 'Your password is too long.';
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) {
-      event.currentTarget.querySelector<HTMLInputElement>('[name=' + Object.keys(nextErrors)[0] + ']')?.focus();
-      return;
-    }
+    if (Object.keys(nextErrors).length) return;
 
     submitting.current = true;
     setPending(true);
@@ -63,7 +85,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       if (isRegister) await register({ ...credentials, name: name.trim() });
       else await logIn(credentials);
     } catch (reason) {
-      setProblem(apiError(reason, isRegister ? 'Could not create your account. Please try again.' : 'Could not log in. Please try again.'));
+      const fieldErrors = authFieldErrors(reason, isRegister);
+      if (Object.keys(fieldErrors).length) setErrors(fieldErrors);
+      else setProblem(apiError(reason, isRegister ? 'Could not create your account. Please try again.' : 'Could not log in. Please try again.'));
     } finally {
       submitting.current = false;
       setPending(false);
@@ -85,7 +109,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <div className="afterlight-auth-content">
             <h1 id={formId + '-title'}>{isRegister ? 'Create an account' : 'Welcome back'}</h1>
             <p className="afterlight-auth-intro">{isRegister ? 'Find events you love and keep your tickets together.' : 'Log in to explore events and manage your tickets.'}</p>
-            <form className="afterlight-auth-form" onSubmit={(event) => void submit(event)} noValidate>
+            <form ref={form} className="afterlight-auth-form" onSubmit={(event) => void submit(event)} noValidate>
               {isRegister && <Field label="Full name" error={errors.name} controlId={nameId}>
                 <Input id={nameId} name="name" value={name} onChange={(event) => setName(event.target.value)}
                   autoComplete="name" maxLength={100} required disabled={pending} aria-invalid={Boolean(errors.name)}
