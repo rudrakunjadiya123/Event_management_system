@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Prisma, type Event } from '@prisma/client';
 import { z } from 'zod';
 import { eventImagePath } from './event-image';
@@ -22,7 +23,10 @@ const detailsSchema = z.strictObject({
   ticketPrice,
 });
 
-export const createEventSchema = detailsSchema.extend({ availableSeats: z.number().int().min(0).max(maxCapacity) });
+export const createEventSchema = detailsSchema.extend({
+  eventCode: eventCode.default(() => 'EVT-' + randomBytes(14).toString('hex').toUpperCase()),
+  availableSeats: z.number().int().min(0).max(maxCapacity),
+});
 export const updateEventSchema = detailsSchema.partial();
 export const updateDetailsSchema = updateEventSchema.refine((details) => Object.keys(details).length > 0,
   'Provide at least one event field to update.');

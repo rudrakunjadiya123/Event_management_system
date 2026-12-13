@@ -10,10 +10,10 @@ import { formatDateTime, formatPrice, formatTickets } from '../../utils/format';
 import { TicketDialog } from '../bookings/TicketDialog';
 import { getEvents, type Filters } from './api';
 import { BookingDialog } from './BookingDialog';
+import { eventCategories } from './categories';
 import { courtyard, eventPhoto } from './photos';
 
 const initialFilters: Filters = { name: '', venue: '', category: '', startsFrom: '', startsTo: '', minPrice: '', maxPrice: '' };
-const commonCategories = ['Arts', 'Community', 'Concert', 'Conference', 'Food & drink', 'Music', 'Sports', 'Theatre'];
 const priceFormat = /^\d{1,10}(\.\d{1,2})?$/;
 
 function toQuery(filters: Filters) {
@@ -63,7 +63,7 @@ function EventCard({ event, onBook }: { event: Event; onBook: (value: Event) => 
 
 export function EventsPage() {
   const [filters, setFilters] = useState<Filters>(initialFilters);
-  const [knownCategories, setKnownCategories] = useState(commonCategories);
+  const [knownCategories, setKnownCategories] = useState(eventCategories);
   const [showFilters, setShowFilters] = useState(false);
   const [selection, setSelection] = useState<Event | null>(null);
   const [ticket, setTicket] = useState<Booking | null>(null);

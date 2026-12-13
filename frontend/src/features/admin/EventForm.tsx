@@ -3,16 +3,15 @@ import { Button, Field, Modal, Problem } from '../../components/ui';
 import { apiError } from '../../lib/api';
 import type { Event } from '../../types/domain';
 import { toLocalDateTime } from '../../utils/format';
+import { eventCategories } from '../events/categories';
 import { addSeats, createEvent, updateEvent } from './api';
 
-const codeFormat = /^[A-Za-z0-9-]{2,32}$/;
 const priceFormat = /^\d{1,10}(\.\d{1,2})?$/;
 const maxSeats = 1_000_000;
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const maxImageSize = 5 * 1024 * 1024;
 
 interface FormValues {
-  eventCode: string;
   name: string;
   venue: string;
   category: string;
@@ -23,9 +22,10 @@ interface FormValues {
 
 export function EventForm({ event, onClose, onSaved }: { event: Event | null; onClose: () => void; onSaved: (notice: string) => void }) {
   const initialStart = event ? toLocalDateTime(event.startsAt) : '';
+  const categoryId = useId();
   const imageId = useId();
+  const categories = event && !eventCategories.includes(event.category) ? [...eventCategories, event.category] : eventCategories;
   const [values, setValues] = useState<FormValues>({
-    eventCode: event?.eventCode ?? '',
     name: event?.name ?? '',
     venue: event?.venue ?? '',
     category: event?.category ?? '',
@@ -42,14 +42,13 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
 
   async function submit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    const { eventCode, name, venue, category, start, ticketPrice, seats } = values;
+    const { name, venue, category, start, ticketPrice, seats } = values;
     const date = new Date(start);
     const availableSeats = Number(seats);
     const nextErrors: typeof errors = {};
-    if (!codeFormat.test(eventCode.trim())) nextErrors.eventCode = 'Use 2–32 letters, numbers or hyphens.';
     if (!name.trim()) nextErrors.name = 'Enter the event name.';
     if (!venue.trim()) nextErrors.venue = 'Enter the venue.';
-    if (!category.trim()) nextErrors.category = 'Enter an event category.';
+    if (!category) nextErrors.category = 'Choose an event category.';
     if (!start || Number.isNaN(date.getTime())) nextErrors.start = 'Enter the start date and time.';
     if (!priceFormat.test(ticketPrice)) nextErrors.ticketPrice = 'Enter a price with up to two decimal places.';
     if (!event && (!seats || !Number.isInteger(availableSeats) || availableSeats < 0 || availableSeats > maxSeats)) {
@@ -60,13 +59,13 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
     setErrors(nextErrors);
     setProblem('');
     if (Object.keys(nextErrors).length > 0) {
-      formEvent.currentTarget.querySelector<HTMLInputElement>('[name=' + Object.keys(nextErrors)[0] + ']')?.focus();
+      formEvent.currentTarget.querySelector<HTMLElement>('[name=' + Object.keys(nextErrors)[0] + ']')?.focus();
       return;
     }
 
     setPending(true);
     const input = {
-      eventCode: eventCode.trim(), name: name.trim(), venue: venue.trim(), category: category.trim(),
+      name: name.trim(), venue: venue.trim(), category,
       startsAt: event && start === initialStart ? event.startsAt : date.toISOString(), ticketPrice,
     };
     try {
@@ -83,10 +82,15 @@ export function EventForm({ event, onClose, onSaved }: { event: Event | null; on
     <Modal title={event ? 'Edit event' : 'Create event'} busy={pending} onClose={onClose}>
       <form onSubmit={(formEvent) => void submit(formEvent)} noValidate>
         <div className="event-form">
-          <Field label="Event code" error={errors.eventCode}><input name="eventCode" maxLength={32} required value={values.eventCode}
-            aria-invalid={Boolean(errors.eventCode)} onChange={(input) => setValue('eventCode', input.target.value)} /></Field>
-          <Field label="Category" error={errors.category}><input name="category" maxLength={48} required value={values.category}
-            aria-invalid={Boolean(errors.category)} onChange={(input) => setValue('category', input.target.value)} /></Field>
+          {event && <Field label="Event code" className="full-field"><input readOnly value={event.eventCode} /></Field>}
+          <Field label="Category" controlId={categoryId} error={errors.category} className="full-field">
+            <select id={categoryId} name="category" required value={values.category} aria-invalid={Boolean(errors.category)}
+              aria-describedby={errors.category ? categoryId + '-error' : undefined}
+              onChange={(input) => setValue('category', input.target.value)}>
+              <option value="" disabled>Choose a category</option>
+              {categories.map((category) => <option key={category}>{category}</option>)}
+            </select>
+          </Field>
           <Field label="Event name" error={errors.name} className="full-field"><input name="name" maxLength={120} required value={values.name}
             aria-invalid={Boolean(errors.name)} onChange={(input) => setValue('name', input.target.value)} /></Field>
           <Field label="Venue" error={errors.venue} className="full-field"><input name="venue" maxLength={120} required value={values.venue}
