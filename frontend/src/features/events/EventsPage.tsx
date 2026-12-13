@@ -72,14 +72,16 @@ export function EventsPage() {
   }, [location.hash]);
 
   function changeFilters(patch: Partial<Filters>) {
-    const next = new URLSearchParams(params);
+    // BrowserRouter may defer rendering a URL change that is already committed to history.
+    const next = new URLSearchParams(window.location.search);
+    const previous = next.toString();
     for (const key of filterKeys) {
       const value = patch[key];
       if (value === undefined) continue;
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    if (next.toString() !== params.toString()) setParams(next, { replace: true, preventScrollReset: true });
+    if (next.toString() !== previous) setParams(next, { replace: true, preventScrollReset: true });
   }
 
   function openBooking(event: Event) {
