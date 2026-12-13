@@ -136,6 +136,25 @@ describe('account and route guards', () => {
 });
 
 describe('event discovery and booking', () => {
+  it('opens an event page with its description and lets the customer book from it', async () => {
+    const description = 'An intimate set of jazz standards in the courtyard.';
+    route.mockImplementation(({ url }) => {
+      if (url === '/auth/refresh') return { status: 200, data: { user: member, accessToken: 'demo-token' } };
+      if (url === '/events') return { status: 200, data: { events: [upcoming] } };
+      if (url === '/events/event-a') return { status: 200, data: { event: { ...upcoming, description } } };
+      if (url === '/events/event-a/book') return { status: 201, data: { booking } };
+      return { status: 404 };
+    });
+    const user = start('/events');
+    await user.click(await screen.findByRole('link', { name: upcoming.name }));
+    expect(window.location.pathname).toBe('/events/event-a');
+    expect(await screen.findByRole('heading', { level: 1, name: upcoming.name })).toBeVisible();
+    expect(screen.getByText(description)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /book tickets/i }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /confirm booking/i }));
+    expect(await screen.findByText(booking.id)).toBeVisible();
+  });
+
   it('disables booking for sold-out and started events', async () => {
     start('/events');
     for (const name of [soldOut.name, old.name]) {
@@ -268,6 +287,7 @@ describe('bookings and admin forms', () => {
     expect(form.queryByLabelText('Event code')).toBeNull();
     await user.type(form.getByLabelText('Event name'), 'Ceramics workshop');
     await user.type(form.getByLabelText('Venue'), 'Studio');
+    await user.type(form.getByLabelText(/description/i), 'Make and glaze a small ceramic bowl.');
     fireEvent.change(form.getByLabelText('Start date and time'), { target: { value: '2099-09-15T19:30' } });
     await user.type(form.getByLabelText('Ticket price'), '50');
     await user.type(form.getByLabelText('Available seats'), '10');
@@ -276,7 +296,9 @@ describe('bookings and admin forms', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const created = route.mock.calls.map(([request]) => request).find((request) => request.method === 'post' && request.url === '/events');
     const payload = created && parse(created);
-    expect(payload).toMatchObject({ name: 'Ceramics workshop', category: 'Arts', availableSeats: 10 });
+    expect(payload).toMatchObject({
+      name: 'Ceramics workshop', category: 'Arts', availableSeats: 10, description: 'Make and glaze a small ceramic bowl.',
+    });
     expect(payload).not.toHaveProperty('eventCode');
   });
 

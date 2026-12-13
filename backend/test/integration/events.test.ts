@@ -44,6 +44,19 @@ describe('event lifecycle', () => {
     expect(records.map(({ eventCode }) => eventCode)).toEqual(expect.arrayContaining(codes));
   });
 
+  test('stores an optional multiline description and lets admins edit or clear it', async () => {
+    const admin = events((await member('ADMIN')).authorization);
+    const description = 'The quartet performs live.\nDoors open thirty minutes early.';
+    const created = await admin.create({ ...eventInput, description: '  ' + description + '  ' }).expect(201);
+    const { id } = created.body.event;
+    expect(created.body.event.description).toBe(description);
+    expect((await admin.update(id, { name: 'Evening Quartet' }).expect(200)).body.event.description).toBe(description);
+    expect((await admin.update(id, { description: 'x'.repeat(2001) }).expect(400)).body.error.code).toBe('INVALID_INPUT');
+    expect((await admin.update(id, { description: 'An acoustic performance.' }).expect(200)).body.event.description)
+      .toBe('An acoustic performance.');
+    expect((await admin.update(id, { description: '  ' }).expect(200)).body.event.description).toBeNull();
+  });
+
   test('rejects duplicate codes on create and update, including case variants', async () => {
     const existing = await storedEvent();
     const other = await storedEvent({ eventCode: 'HALL-002' });
@@ -83,6 +96,18 @@ describe('event lifecycle', () => {
 });
 
 describe('event discovery', () => {
+  test('returns event details to signed-in members and hides missing or deleted events', async () => {
+    const event = await storedEvent();
+    const path = '/api/events/' + event.id;
+    const { authorization } = await member();
+    await request(app).get(path).expect(401);
+    const found = await request(app).get(path).set('Authorization', authorization).expect(200);
+    expect(found.body.event).toMatchObject({ id: event.id, name: event.name, description: null });
+    await request(app).get('/api/events/' + randomUUID()).set('Authorization', authorization).expect(404);
+    await db.event.update({ where: { id: event.id }, data: { deletedAt: new Date() } });
+    await request(app).get(path).set('Authorization', authorization).expect(404);
+  });
+
   async function catalog() {
     const admin = events((await member('ADMIN')).authorization);
     const early = await storedEvent({ name: 'Blue Jazz', venue: 'City Hall', category: 'Music', ticketPrice: '450.00' });
