@@ -36,7 +36,7 @@ export default defineConfig({
   testDir: '.',
   testMatch: '*.spec.ts',
   fullyParallel: false,
-  timeout: 45_000,
+  timeout: 75_000,
   // Desktop and mobile share the fixture catalog, with isolated users for every test.
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
@@ -57,7 +57,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    { name: 'mobile', testMatch: 'booking.spec.ts', use: { ...devices['Pixel 7'] } },
   ],
   webServer: [
     {

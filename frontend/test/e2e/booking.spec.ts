@@ -1,8 +1,8 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import jsQR from 'jsqr';
 import type { Booking } from '../../src/types/domain';
 import {
-  admin, catalog, customer, futureDate, loginThroughUi, registerThroughUi, reviewView, seedCatalog,
+  admin, catalog, customer, followNavigation, futureDate, loginThroughUi, registerThroughUi, reviewView, seedCatalog, test,
 } from './fixtures';
 import { appOrigin } from './settings';
 
@@ -41,11 +41,14 @@ test.beforeAll(async () => {
   await seedCatalog();
 });
 
-test('registers, books, decodes and reopens a ticket, then cancels the booking', async ({ page }, testInfo) => {
+test('registers, books, decodes and reopens a ticket, then cancels the booking', async ({ page, context }, testInfo) => {
   const account = customer();
   await page.goto('/login');
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
   await reviewView(page, testInfo, 'sign-in');
+  await page.getByRole('link', { name: 'Create account', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Create account', exact: true })).toBeVisible();
+  await reviewView(page, testInfo, 'register');
 
   await registerThroughUi(page, account);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
@@ -68,6 +71,15 @@ test('registers, books, decodes and reopens a ticket, then cancels the booking',
   await expect(artsCard).toBeVisible();
   await expect(soldOutCard.getByRole('button', { name: /sold out|book/i })).toBeDisabled();
   await reviewView(page, testInfo, 'events');
+  const mobileMenu = page.getByRole('button', { name: 'Open menu', exact: true });
+  if (await mobileMenu.isVisible()) {
+    await mobileMenu.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My Bookings' })).toBeVisible();
+    await reviewView(page, testInfo, 'menu');
+    await page.keyboard.press('Escape');
+    await expect(mobileMenu).toBeFocused();
+  }
 
   await page.getByRole('searchbox', { name: 'Search events' }).fill('Garden Listening');
   await expect(page.getByText('1 event', { exact: true })).toBeVisible();
@@ -96,13 +108,32 @@ test('registers, books, decodes and reopens a ticket, then cancels the booking',
   await book.click();
   const bookingDialog = page.getByRole('dialog', { name: 'Book tickets' });
   await expect(bookingDialog).toBeVisible();
-  await bookingDialog.getByLabel('Tickets', { exact: true }).fill('2');
+  const tickets = bookingDialog.getByLabel('Tickets', { exact: true });
+  const confirm = bookingDialog.getByRole('button', { name: 'Confirm booking' });
+  for (const invalid of ['0', '1.5', String(availableBeforeBooking + 1)]) {
+    await tickets.fill(invalid);
+    await expect(confirm).toBeDisabled();
+  }
+  await tickets.fill('2');
   await expect(bookingDialog).toContainText(/₹\s*1,?500(?:\.00)?/);
   await reviewView(page, testInfo, 'booking');
-  const [booked] = await Promise.all([
-    page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/book')),
-    bookingDialog.getByRole('button', { name: 'Confirm booking' }).click(),
-  ]);
+  let bookingPosts = 0;
+  let sendBooking!: () => void;
+  const heldBooking = new Promise<void>((resolve) => { sendBooking = resolve; });
+  await page.route('**/api/events/*/book', async (route) => {
+    bookingPosts += Number(route.request().method() === 'POST');
+    await heldBooking;
+    await route.continue();
+  });
+  const bookingResponse = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/book'));
+  try {
+    await confirm.click();
+    await expect(confirm).toBeDisabled();
+    await page.keyboard.press('Enter');
+  } finally {
+    sendBooking();
+  }
+  const booked = await bookingResponse;
   expect(booked.status()).toBe(201);
   const { booking } = (await booked.json()) as { booking: Booking };
   expect(booking.event.availableSeats).toBe(availableBeforeBooking - booking.tickets);
@@ -111,10 +142,14 @@ test('registers, books, decodes and reopens a ticket, then cancels the booking',
   await expect(ticket.getByRole('heading', { name: musicEvent.name })).toBeVisible();
   await expect(ticket).toContainText(booking.id);
   expect(await readTicketQr(ticket)).toBe(booking.id);
+  expect(bookingPosts).toBe(1);
   await reviewView(page, testInfo, 'ticket');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: appOrigin });
+  await ticket.getByRole('button', { name: 'Copy reference', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(booking.id);
   await ticket.getByRole('button', { name: 'Done' }).click();
 
-  await page.getByRole('link', { name: 'My Bookings', exact: true }).click();
+  await followNavigation(page, 'My Bookings');
   const record = page.getByRole('article', { name: musicEvent.name, exact: true });
   await expect(record).toContainText(/confirmed/i);
   await expect(record).toContainText(/₹\s*1,?500(?:\.00)?/);
@@ -126,16 +161,26 @@ test('registers, books, decodes and reopens a ticket, then cancels the booking',
   await ticket.getByRole('button', { name: 'Done' }).click();
   await reviewView(page, testInfo, 'my-bookings');
   await withinCard(record, 'Cancel booking').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Confirm cancellation' }).click();
+  const cancellation = page.getByRole('dialog');
+  await expect(cancellation.getByRole('button', { name: 'Keep booking', exact: true })).toBeFocused();
+  await reviewView(page, testInfo, 'cancel-booking');
+  await cancellation.getByRole('button', { name: 'Confirm cancellation' }).click();
   await expect(record).toContainText(/cancelled/i);
   await expect(withinCard(record, 'Cancel booking')).toHaveCount(0);
   await withinCard(record, 'View ticket').click();
   await expect(ticket).toContainText('Cancelled');
   await expect(ticket).toContainText(booking.id);
   await expect(ticket.getByRole('img', { name: 'Booking QR code' })).toHaveCount(0);
+  await reviewView(page, testInfo, 'cancelled-ticket');
   await ticket.getByRole('button', { name: 'Done' }).click();
 
-  await page.getByRole('link', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmed', exact: true }).click();
+  await expect(record).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancelled', exact: true }).click();
+  await expect(record).toBeVisible();
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(record).toBeVisible();
+  await followNavigation(page, 'Explore');
   await expect(musicCard.locator('.seats-left')).toHaveText(availableBeforeBooking + ' seats left');
 });
 
@@ -146,7 +191,7 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   const updatedDescription = 'Build a bowl by hand.\nMaterials and firing are included.';
 
   await loginThroughUi(page, admin);
-  await page.getByRole('link', { name: 'Admin', exact: true }).click();
+  await followNavigation(page, 'Admin');
   await page.getByRole('button', { name: 'Create event', exact: true }).click();
   const dialog = page.getByRole('dialog');
 
@@ -159,10 +204,11 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   await dialog.getByLabel('Ticket price', { exact: true }).fill('950.00');
   await dialog.getByLabel('Available seats', { exact: true }).fill('8');
   await dialog.getByLabel('Event image (optional)', { exact: true }).setInputFiles('src/assets/gallery.jpg');
+  await reviewView(page, testInfo, 'create-event');
   await dialog.getByRole('button', { name: 'Save event', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 
-  const created = page.getByRole('article', { name, exact: true });
+  const created = page.getByRole('row', { name, exact: true });
   await expect(created).toContainText(/EVT-[A-F0-9]{28}/);
   await withinCard(created, 'Edit').click();
   const code = dialog.getByLabel('Event code', { exact: true });
@@ -177,20 +223,22 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   await dialog.getByLabel('Description (optional)', { exact: true }).fill(updatedDescription);
   await dialog.getByLabel('Ticket price', { exact: true }).fill('975.00');
   await dialog.getByLabel('Event image (optional)', { exact: true }).setInputFiles('src/assets/dinner.jpg');
+  await reviewView(page, testInfo, 'edit-event');
   await dialog.getByRole('button', { name: 'Save event', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 
-  const updated = page.getByRole('article', { name: updatedName, exact: true });
+  const updated = page.getByRole('row', { name: updatedName, exact: true });
   await expect(updated).toContainText(/₹\s*975(?:\.00)?/);
   await expect(updated).toContainText(generatedCode);
   await withinCard(updated, 'Add seats').click();
   await dialog.getByLabel(/seats/i).fill('5');
+  await reviewView(page, testInfo, 'add-seats');
   await dialog.getByRole('button', { name: 'Add seats', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(updated).toContainText(/13\s+available/i);
   await reviewView(page, testInfo, 'admin');
 
-  await page.getByRole('link', { name: 'Explore', exact: true }).click();
+  await followNavigation(page, 'Explore');
   const image = page.getByRole('article', { name: updatedName, exact: true }).locator('img');
   await expect(image).toHaveAttribute('src', /^\/api\/event-images\/.+\.jpg$/);
   expect(await image.getAttribute('src')).not.toBe(initialImage);
@@ -205,19 +253,23 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   await page.reload();
   await expect(page.getByText(updatedDescription)).toBeVisible();
   await reviewView(page, testInfo, 'event-detail');
-  await page.getByRole('link', { name: 'Admin', exact: true }).click();
+  await followNavigation(page, 'Admin');
   await withinCard(updated, 'Delete').click();
+  await reviewView(page, testInfo, 'delete-event');
   await dialog.getByRole('button', { name: 'Delete event', exact: true }).click();
   await expect(updated).toHaveCount(0);
 });
 
-test('blocks admin pages and endpoints for a normal account', async ({ page, request }) => {
+test('blocks admin pages and endpoints for a normal account', async ({ page, request }, testInfo) => {
   const account = customer();
   await registerThroughUi(page, account);
+  const menu = page.getByRole('button', { name: 'Open menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
   await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: 'Access denied', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create event', exact: true })).toHaveCount(0);
+  await reviewView(page, testInfo, 'access-denied');
 
   const login = await request.post('/api/auth/login', {
     headers: { Origin: appOrigin },
@@ -230,4 +282,80 @@ test('blocks admin pages and endpoints for a normal account', async ({ page, req
   const create = await request.post('/api/events', { headers, data: musicEvent });
   expect(listing.status()).toBe(403);
   expect(create.status()).toBe(403);
+});
+
+test('keeps search context and recovers from empty, unavailable and failed routes', async ({ page }, testInfo) => {
+  await registerThroughUi(page, customer());
+  await followNavigation(page, 'My Bookings');
+  await expect(page.getByRole('heading', { name: 'No bookings yet', exact: true })).toBeVisible();
+  await followNavigation(page, 'Explore');
+
+  const music = page.getByRole('article', { name: musicEvent.name, exact: true });
+  const search = page.getByRole('searchbox', { name: 'Search events', exact: true });
+  const openFilters = page.getByRole('button', { name: /^Filters/ });
+  const isMobile = testInfo.project.name === 'mobile';
+  await search.fill('Garden Listening');
+  await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption('Music');
+  if (isMobile) await openFilters.click();
+  const filters = isMobile ? page.getByRole('dialog', { name: 'Filter events', exact: true }) : page;
+
+  const day = musicEvent.startsAt.slice(0, 10);
+  await filters.getByLabel('Venue', { exact: true }).fill('Glasshouse');
+  await filters.getByLabel('From date', { exact: true }).fill(day);
+  await filters.getByLabel('To date', { exact: true }).fill(day);
+  await filters.getByLabel('Minimum price', { exact: true }).fill('700');
+  await filters.getByLabel('Maximum price', { exact: true }).fill('800');
+  if (isMobile) {
+    await reviewView(page, testInfo, 'filters');
+    await filters.getByRole('button', { name: 'Apply filters', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Filter events', exact: true })).toHaveCount(0);
+  }
+  await expect.poll(() => {
+    const query = new URL(page.url()).searchParams;
+    return Object.fromEntries(['name', 'venue', 'category', 'startsFrom', 'startsTo', 'minPrice', 'maxPrice']
+      .map((key) => [key, query.get(key)]));
+  }).toMatchObject({
+    name: 'Garden Listening', venue: 'Glasshouse', category: 'Music', startsFrom: day, startsTo: day,
+    minPrice: '700', maxPrice: '800',
+  });
+  await expect(music).toBeVisible();
+  await music.getByRole('link', { name: musicEvent.name, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: musicEvent.name, exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to events', exact: true }).click();
+  await expect(search).toHaveValue('Garden Listening');
+  await expect(page.getByRole('combobox', { name: 'Category', exact: true })).toHaveValue('Music');
+
+  if (isMobile) await openFilters.click();
+  await filters.getByLabel('Minimum price', { exact: true }).fill('790');
+  if (isMobile) await filters.getByRole('button', { name: 'Apply filters', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'No events match your filters', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.getByRole('article', { name: artsEvent.name, exact: true })).toBeVisible();
+
+  // A failed fetch exercises the actual client recovery path; the retry uses the live API.
+  await page.route('**/api/events', (route) => route.abort('failed'), { times: 1 });
+  await page.goto('/events');
+  const retry = page.getByRole('button', { name: 'Try again', exact: true });
+  await expect(retry).toBeVisible();
+  let allowRetry!: () => void;
+  const pausedRetry = new Promise<void>((resolve) => { allowRetry = resolve; });
+  await page.route('**/api/events', async (route) => {
+    await pausedRetry;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await retry.click();
+    await expect(page.getByRole('status', { name: 'Loading events', exact: true })).toBeVisible();
+  } finally {
+    allowRetry();
+  }
+  await expect(music).toBeVisible();
+
+  await page.goto('/events/not-an-event');
+  await expect(page.getByRole('heading', { name: 'Event unavailable', exact: true })).toBeVisible();
+  await reviewView(page, testInfo, 'event-unavailable');
+  await page.goto('/lost');
+  await expect(page.getByRole('heading', { name: 'Page not found', exact: true })).toBeVisible();
+  await reviewView(page, testInfo, 'not-found');
 });
