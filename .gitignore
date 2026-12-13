@@ -16,3 +16,6 @@ backend/.event-images/
 /* Incubyte Assessment*.pdf
 .docs/
 .test-reports/
+/docs/
+/.github/
+/test-reports/
