@@ -78,6 +78,8 @@ npm --prefix backend run db:seed
 
 The seed can create demo events independently of admin provisioning. Re-running the admin seed with a new password changes the seeded admin's password. If a regular member already owns the requested email, choose a different admin address. Remove the seed password from the environment when done. Sign in as the administrator to use the event console.
 
+When creating an event, choose its category from the dropdown. Afterlight assigns the event code when the event is saved. The code appears in the admin listing and is read-only in the edit form.
+
 ### Where event data goes
 
 The local app writes to the PostgreSQL database named in `backend/.env`. With the documented local setup, open `afterlight_dev` and look for the `User`, `Event`, `Booking` and `RefreshToken` tables. The admin form accepts optional JPEG, PNG and WebP artwork up to 5 MB. The event record stores the object key. The image bytes go to the local image directory or to Supabase Storage, depending on `EVENT_IMAGE_STORAGE`. To create the tables in a Supabase project, configure the hosted database and run the migrations. Existing local rows remain in the local database. [Supabase setup](docs/deployment.md#supabase)

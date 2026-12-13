@@ -46,7 +46,6 @@ Create body example:
 
 ```json
 {
-  "eventCode": "STUDIO-42",
   "name": "Printmaking After Hours",
   "venue": "Studio 42, Pune",
   "category": "Workshop",
@@ -56,7 +55,7 @@ Create body example:
 }
 ```
 
-An event response adds `id` and the nullable `imageUrl`, and serializes `startsAt` in UTC. `eventCode` uses 2 to 32 ASCII letters, digits or hyphens and is normalized to uppercase. `name` and `venue` accept up to 120 characters each. `category` accepts up to 48 characters. `ticketPrice` accepts a JSON number or a decimal string, with a range of `0` through `9999999999.99` and up to two decimal places. Create requires integer `availableSeats` between 0 and 1,000,000. Availability can be increased with the separate add-seats route. The admin listing is an extension used by the admin screen.
+An event response includes `id`, `eventCode` and the nullable `imageUrl`. It serializes `startsAt` in UTC. When a creation request omits `eventCode`, the API assigns a code with the `EVT-` prefix. Explicit codes remain supported and use 2 to 32 ASCII letters, digits or hyphens. PostgreSQL enforces uniqueness after normalization to uppercase. `name` and `venue` accept up to 120 characters each. `category` accepts up to 48 characters. `ticketPrice` accepts a JSON number or a decimal string, with a range of `0` through `9999999999.99` and up to two decimal places. Create requires integer `availableSeats` between 0 and 1,000,000. Availability can be increased with the separate add-seats route. The admin listing is an extension used by the admin screen.
 
 To provide artwork with `POST /events` or `PUT /events/:id`, send `multipart/form-data`. The `event` field is a JSON string with the same fields as the JSON API. The `image` part contains one JPEG, PNG or WebP file up to 5 MB. Use `{}` as the event field to replace only the image. An edit without a file keeps the current artwork. The API returns `400 INVALID_IMAGE` for an unsupported or mismatched file, `413 IMAGE_TOO_LARGE` for oversized files and `502 IMAGE_STORAGE_UNAVAILABLE` if storage rejects the upload. The URL serves public artwork separately from event and booking records.
 
@@ -86,7 +85,7 @@ Booking response example:
     "cancelledAt": null,
     "event": {
       "id": "30c0651c-0551-4cb2-9009-ca1c438951eb",
-      "eventCode": "STUDIO-42",
+      "eventCode": "EVT-146D6CAC119F94EE01ACF8A83D37",
       "name": "Printmaking After Hours",
       "venue": "Studio 42, Pune",
       "category": "Workshop",

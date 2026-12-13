@@ -72,3 +72,7 @@ The frontend renders a ticket from the persisted booking response with `qrcode.r
 | `frontend` | `npm.cmd run test:e2e` | 6 |
 
 Frontend line coverage was 75.50%. Frontend lint, typecheck, build and the dependency audit completed successfully. Desktop and mobile ticket captures are available from the [README](../README.md#screenshots).
+
+## Admin event creation follow-up
+
+On 13 December 2026 the Red checkpoint reproduced missing generated codes and the absent category dropdown. The Green rerun passed 48 backend tests, 16 frontend tests and six Playwright scenarios with native PostgreSQL. Both applications passed lint, type checking and production builds. The browser scenarios created events with optional artwork and verified that editing preserved the server-generated code and selected category.

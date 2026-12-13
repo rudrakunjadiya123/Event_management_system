@@ -140,7 +140,6 @@ test('registers, books, decodes and reopens a ticket, then cancels the booking',
 });
 
 test('lets admins create, edit, replace artwork, add inventory and delete an unbooked event', async ({ page }, testInfo) => {
-  const code = testInfo.project.name === 'desktop' ? 'COURTYARD-01' : 'COURTYARD-02';
   const name = 'Ceramics in the Courtyard';
   const updatedName = 'Ceramics at Dusk';
 
@@ -149,10 +148,10 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   await page.getByRole('button', { name: 'Create event', exact: true }).click();
   const dialog = page.getByRole('dialog');
 
-  await dialog.getByLabel('Event code', { exact: true }).fill(code);
+  await expect(dialog.getByLabel('Event code', { exact: true })).toHaveCount(0);
   await dialog.getByLabel('Event name', { exact: true }).fill(name);
   await dialog.getByLabel('Venue', { exact: true }).fill('The Courtyard, Bengaluru');
-  await dialog.getByLabel('Category', { exact: true }).fill('Arts');
+  await dialog.getByRole('combobox', { name: 'Category', exact: true }).selectOption('Arts');
   await dialog.getByLabel('Start date and time', { exact: true }).fill(localDateInput(futureDate(20)));
   await dialog.getByLabel('Ticket price', { exact: true }).fill('950.00');
   await dialog.getByLabel('Available seats', { exact: true }).fill('8');
@@ -161,8 +160,13 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   await expect(dialog).toHaveCount(0);
 
   const created = page.getByRole('article', { name, exact: true });
-  await expect(created).toBeVisible();
+  await expect(created).toContainText(/EVT-[A-F0-9]{28}/);
   await withinCard(created, 'Edit').click();
+  const code = dialog.getByLabel('Event code', { exact: true });
+  await expect(code).toHaveAttribute('readonly', '');
+  const generatedCode = await code.inputValue();
+  expect(generatedCode).toMatch(/^EVT-[A-F0-9]{28}$/);
+  await expect(dialog.getByRole('combobox', { name: 'Category', exact: true })).toHaveValue('Arts');
   const initialImage = await dialog.locator('img').getAttribute('src');
   expect(initialImage).toMatch(/^\/api\/event-images\/.+\.jpg$/);
   await dialog.getByLabel('Event name', { exact: true }).fill(updatedName);
@@ -173,6 +177,7 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
 
   const updated = page.getByRole('article', { name: updatedName, exact: true });
   await expect(updated).toContainText(/₹\s*975(?:\.00)?/);
+  await expect(updated).toContainText(generatedCode);
   await withinCard(updated, 'Add seats').click();
   await dialog.getByLabel(/seats/i).fill('5');
   await dialog.getByRole('button', { name: 'Add seats', exact: true }).click();
