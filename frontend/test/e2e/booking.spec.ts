@@ -204,6 +204,27 @@ test('lets admins create, edit, replace artwork, add inventory and delete an unb
   await dialog.getByLabel('Ticket price', { exact: true }).fill('950.00');
   await dialog.getByLabel('Available seats', { exact: true }).fill('8');
   await dialog.getByLabel('Event image (optional)', { exact: true }).setInputFiles('src/assets/gallery.jpg');
+
+  const misplacedMarkers = await dialog.locator('input:required, select:required').evaluateAll((controls) =>
+    controls.flatMap((control) => {
+      if (!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement)) return [];
+      const label = control.labels?.[0];
+      const marker = label?.querySelector('[aria-hidden="true"]');
+      const labelBounds = label?.getBoundingClientRect();
+      const markerBounds = marker?.getBoundingClientRect();
+      const aligned = labelBounds && markerBounds && markerBounds.width > 0 && markerBounds.height > 0 &&
+        Math.abs(markerBounds.top - labelBounds.top) <= 4 && Math.abs(markerBounds.right - labelBounds.right) <= 2;
+      return aligned ? [] : [control.name];
+    }),
+  );
+  expect.soft(misplacedMarkers, 'Required markers sit at the right edge of the label row').toEqual([]);
+
+  const prefixGap = await dialog.getByLabel('Ticket price', { exact: true }).evaluate((input) => {
+    const prefix = input.previousElementSibling;
+    if (prefix?.textContent !== '₹') throw new Error('Ticket price is missing its rupee prefix.');
+    return input.getBoundingClientRect().left - prefix.getBoundingClientRect().right;
+  });
+  expect.soft(prefixGap, 'The rupee prefix has its own space outside the editable amount').toBeGreaterThanOrEqual(-1);
   await reviewView(page, testInfo, 'create-event');
   await dialog.getByRole('button', { name: 'Save event', exact: true }).click();
   await expect(dialog).toHaveCount(0);
