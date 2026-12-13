@@ -1,81 +1,94 @@
-import { ArrowLeft, CalendarDays, MapPin, Ticket } from 'lucide-react';
+import { ArrowLeft, CalendarX2, Ticket } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Button, Problem, Skeleton } from '../../components/ui';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { Badge, Button, Price, Problem } from '../../components/ui';
 import { useDeadline } from '../../hooks/useDeadline';
 import { useResource } from '../../hooks/useResource';
-import { useToast } from '../../store/toast';
-import type { Booking, Event } from '../../types/domain';
-import { formatDateTime, formatPrice, formatTickets } from '../../utils/format';
-import { TicketDialog } from '../bookings/TicketDialog';
+import type { Event } from '../../types/domain';
 import { getEvent } from './api';
-import { BookingDialog } from './BookingDialog';
-import { eventPhoto } from './photos';
+import { EventBooking } from './EventBooking';
+import { EventMetadata, seatLabel } from './EventCard';
+import { EventImage } from './EventImage';
+import './events.css';
 
-function EventDetails({ event, reload }: { event: Event; reload: () => void }) {
+function EventDetails({ event, reload, refreshing }: { event: Event; reload: () => void; refreshing: boolean }) {
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [ticket, setTicket] = useState<Booking | null>(null);
   const started = useDeadline(event.startsAt);
   const soldOut = event.availableSeats === 0;
-  const notify = useToast();
-
-  function booked(booking: Booking) {
-    setBookingOpen(false);
-    setTicket(booking);
-    reload();
-    notify(formatTickets(booking.tickets) + ' booked for ' + booking.event.name + '.');
-  }
+  const status = started ? 'Event started' : soldOut ? 'Sold out' : seatLabel(event.availableSeats);
 
   return (
-    <article aria-labelledby="event-title">
-      <header className="page-heading">
-        <span className="category-label">{event.category}</span>
+    <article aria-labelledby="event-title" className="event-detail">
+      <header className="event-detail-heading">
+        <Badge tone="primary">{event.category}</Badge>
         <h1 id="event-title">{event.name}</h1>
-        <ul className="event-facts">
-          <li><CalendarDays size={18} aria-hidden="true" /><time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time></li>
-          <li><MapPin size={18} aria-hidden="true" />{event.venue}</li>
-        </ul>
+        <EventMetadata event={event} />
       </header>
       <div className="event-detail-layout">
         <div>
-          <img className="event-detail-photo" src={event.imageUrl ?? eventPhoto(event.category)} alt="" width={760} height={380} />
-          {event.description && <section className="event-description">
-            <h2>About this event</h2>
-            <p>{event.description}</p>
-          </section>}
+          <EventImage className="event-detail-picture" event={event} fetchPriority="high" />
+          {event.description && (
+            <section className="event-detail-description" aria-labelledby="event-description">
+              <h2 id="event-description">About this event</h2>
+              <p>{event.description}</p>
+            </section>
+          )}
         </div>
-        <section className="event-ticket-panel" aria-labelledby="event-tickets-title">
+        <aside className="event-ticket-summary" aria-labelledby="event-tickets-title">
           <h2 id="event-tickets-title">Tickets</h2>
-          <p><strong>{formatPrice(event.ticketPrice)}</strong> per ticket</p>
-          {!started && !soldOut && <p aria-live="polite">{event.availableSeats} {event.availableSeats === 1 ? 'seat' : 'seats'} left</p>}
-          <Button disabled={started || soldOut} onClick={() => setBookingOpen(true)}>
-            <Ticket size={18} aria-hidden="true" />{started ? 'Event started' : soldOut ? 'Sold out' : 'Book tickets'}
+          <p className="event-ticket-price"><Price value={event.ticketPrice} /><span>per ticket</span></p>
+          <p aria-live="polite">
+            <Badge tone={started || soldOut ? 'neutral' : event.availableSeats <= 5 ? 'warning' : 'success'}>{status}</Badge>
+          </p>
+          <Button disabled={started || soldOut} onClick={() => {
+            if (Date.parse(event.startsAt) > Date.now()) setBookingOpen(true);
+          }}>
+            <Ticket size={19} aria-hidden="true" />{started || soldOut ? status : 'Book tickets'}
           </Button>
-        </section>
+        </aside>
       </div>
-      {bookingOpen && <BookingDialog event={event} onClose={() => setBookingOpen(false)} onBooked={booked} onConflict={reload} />}
-      {ticket && <TicketDialog booking={ticket} onClose={() => setTicket(null)} />}
+      {bookingOpen && <EventBooking event={event} updating={refreshing} onClose={() => setBookingOpen(false)} onInventoryChanged={reload} />}
     </article>
   );
 }
 
 export function EventPage() {
   const { id = '' } = useParams();
+  const location = useLocation();
   const backLink = useRef<HTMLAnchorElement>(null);
-  const load = useCallback((signal: AbortSignal) => getEvent(id, signal), [id]);
+  const load = useCallback(async (signal: AbortSignal) => ({ id, event: await getEvent(id, signal) }), [id]);
   const { data, status, error, reload } = useResource(load, 'Could not load this event. Please try again.');
-  const event = data?.id === id ? data : null;
+  const result = data?.id === id ? data : null;
+  const fromDiscovery = Boolean(location.search || location.state?.fromDiscovery);
+  const back = { pathname: '/events', search: location.search, hash: fromDiscovery ? '#upcoming' : '' };
 
   useEffect(() => { backLink.current?.focus(); }, [id]);
 
   return (
-    <div className="interior-page event-page">
-      <Link ref={backLink} to="/events" className="event-back-link"><ArrowLeft size={17} aria-hidden="true" />Back to events</Link>
-      {event && <EventDetails key={event.id} event={event} reload={reload} />}
-      {!event && status === 'loading' && <Skeleton label="Loading event" />}
-      {status === 'error' && <div className="retry-block"><Problem>{error}</Problem>
-        <Button tone="secondary" onClick={reload}>Try again</Button>
-      </div>}
+    <div className="event-detail-page">
+      <Link ref={backLink} to={back} className="event-return-link">
+        <ArrowLeft size={18} aria-hidden="true" />Back to events
+      </Link>
+      {result?.event && <EventDetails key={result.id} event={result.event} reload={reload} refreshing={status === 'loading'} />}
+      {!result && status !== 'error' && (
+        <div className="event-detail-placeholder" role="status" aria-label="Loading event">
+          <div aria-hidden="true" /><div aria-hidden="true" />
+        </div>
+      )}
+      {result && !result.event && (
+        <section className="event-detail-state">
+          <CalendarX2 size={28} aria-hidden="true" />
+          <h1>Event unavailable</h1>
+          <p>This event could not be found. You can find more events in Explore.</p>
+        </section>
+      )}
+      {status === 'error' && (
+        <section className="event-detail-state">
+          {!result?.event && <h1>Couldn’t load this event</h1>}
+          <Problem>{error}</Problem>
+          <Button tone="secondary" onClick={reload}>Try again</Button>
+        </section>
+      )}
     </div>
   );
 }

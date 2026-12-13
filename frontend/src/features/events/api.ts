@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { api } from '../../lib/api';
 import type { Booking, Event } from '../../types/domain';
 
@@ -23,6 +24,11 @@ export async function bookEvent(id: string, tickets: number) {
 }
 
 export async function getEvent(id: string, signal: AbortSignal) {
-  const { data } = await api.get<{ event: Event }>('/events/' + encodeURIComponent(id), { signal });
-  return data.event;
+  try {
+    const { data } = await api.get<{ event: Event }>('/events/' + encodeURIComponent(id), { signal });
+    return data.event;
+  } catch (error) {
+    if (isAxiosError(error) && (error.response?.status === 400 || error.response?.status === 404)) return null;
+    throw error;
+  }
 }
