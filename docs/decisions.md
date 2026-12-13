@@ -2,7 +2,7 @@
 
 | Area | Decision |
 | --- | --- |
-| Product | Afterlight uses warm neutrals, editorial typography and event imagery to frame discovery as an event guide. |
+| Product | Afterlight uses a cool canvas, violet actions, Manrope headings, Plus Jakarta Sans UI text and cinematic event imagery. The December redesign superseded the original vintage theme. |
 | Runtime | Node.js 22, React/Vite/Tailwind and Express/TypeScript. Each application has its own locked npm dependencies. PostgreSQL is a native service in development and CI. |
 | Currency | INR is the demo currency. PostgreSQL decimal arithmetic preserves the booking total at purchase time. The API returns money as strings with two decimal places. |
 | Time | Accept ISO timestamps with an explicit timezone and store the instant in PostgreSQL. Format in the browser's local timezone. The exact start instant is ineligible for booking or cancellation. |

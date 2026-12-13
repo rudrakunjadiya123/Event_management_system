@@ -23,3 +23,7 @@ The Windows baseline passed 50 backend tests and 17 frontend tests. Both product
 2. Apply the product brief to each feature without replacing the existing request and state logic. Add behavioral tests before new interactions.
 3. Run frontend and backend suites, lint, typechecks and builds. Use isolated native PostgreSQL for all tests.
 4. Review browser flows across the requested viewport widths, keyboard interactions, accessibility scans and zoom. Compare actual before and after screens. Record results and any verification limitations.
+
+## Results
+
+The original rendered app was captured from a checked-out baseline against native PostgreSQL. The redesign now covers all routes and dialogs above. The reflow sweep used seven specified CSS widths and a 720 × 500 layout to represent 200% zoom on a 1440 × 1000 viewport. Separate desktop and Pixel 7 browser journeys checked live customer and admin flows. The running local app also displayed the existing six Supabase events and their artwork. [Verification details](../test-reports/verification.md#complete-uiux-redesign)

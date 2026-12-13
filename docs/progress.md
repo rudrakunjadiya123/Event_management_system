@@ -19,6 +19,7 @@ The project began in a directory containing the original assessment PDF and the 
 | QR booking tickets | Verified locally | `8d4090a` Red (two expected failures), `b325632` Green. Browser tests decoded the booking ID on desktop and mobile, both at confirmation and after reopening from My Bookings. |
 | Admin category dropdown and automatic codes | Verified locally | `a66b6d4` Red (two expected failures), `7b888c5` Green. Desktop and mobile verified creation with artwork and editing with the same generated code. |
 | Event descriptions and detail pages | Verified locally and against Supabase | `72283ca` Red and `bb3d37c` Green. Applied the additive migration to Supabase and checked the signed-in detail endpoint against a saved event. |
+| Complete UI/UX redesign | Verified in Edge and with Supabase-backed data | `2fb7fba` Red, `4f9276a` design system, `6b31a6b` discovery and booking, `a41bfc7` sign-in and admin, and `ba0494b` browser verification. [Redesign evidence](../test-reports/verification.md#complete-uiux-redesign) |
 | Test reports, documentation and deployment configuration | Verified locally | See the [verification report](../test-reports/verification.md) and [PDF traceability](requirements.md#submission-check). The hosted workflow awaits deployment. |
 | Authentic exports and bundle | Pending owner input | A private draft bundle is prepared for review. The planning and finished implementation transcripts must be committed before rebuilding the submission bundle. |
 

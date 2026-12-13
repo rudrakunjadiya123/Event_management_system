@@ -10,6 +10,8 @@ This inventory tracks the authentic exports required by the assessment.
 | Codex | Delivery documentation and configuration sub-agent conversation | User-facing export pending |
 | Codex | Playwright and screenshot sub-agent conversation | User-facing export pending |
 
+The UI/UX redesign continued in the same main assessment chat and resumed the existing frontend, delivery and Playwright sub-agent conversations. Export them through the end of the redesign. The desktop tool supplies paginated chat previews, while the assessment calls for the full native conversations. No partial previews have been copied into this folder.
+
 | Local Codex conversation | Session ID for terminal resume |
 | --- | --- |
 | Main | `01a2690a-f475-7a11-930c-dbcdf88c1cff` |

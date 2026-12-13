@@ -141,23 +141,38 @@ See the [test report](test-reports/verification.md) for commands and measured re
 
 ## Booking tickets
 
-A confirmed booking opens a ticket with the event name, date, local show time, venue, quantity, booking total and reference. The React QR code contains the booking ID. Use **My Bookings → View ticket** to reopen it after navigation or reload. Cancelled bookings keep their ticket details and status. Confirmed bookings display the QR code.
+A confirmed booking opens a ticket with the event name, local date and time, venue, quantity, original total and reference. The QR code encodes the booking ID. Open **My Bookings → View ticket** to reopen it and copy the reference. Cancelled passes remain in history and display a clear invalid-for-admission message.
+
+## Interface design
+
+Afterlight uses Manrope headings, Plus Jakarta Sans controls and text, restrained violet accents, and existing event photography. Explore keeps selected filters in the URL, including when you open an event and return. On mobile, venue, date and price filters open in a dedicated sheet. The admin workspace uses a desktop table, mobile cards and grouped event editing with a live image preview. [Redesign plan](docs/ui-redesign-plan.md)
 
 ## Screenshots
 
-Playwright captured these screens from the running app against native PostgreSQL with isolated test data.
+Playwright captured the redesigned app against isolated native PostgreSQL fixtures. The [baseline captures](screenshots/before) show the prior interface.
 
 ![Afterlight event discovery with the upcoming events list and booking actions](screenshots/desktop-events.png)
 
 | App view | Desktop | Mobile |
 | --- | --- | --- |
 | Sign in | [Desktop](screenshots/desktop-sign-in.png) | [Mobile](screenshots/mobile-sign-in.png) |
+| Registration | [Desktop](screenshots/desktop-register.png) | [Mobile](screenshots/mobile-register.png) |
 | Event discovery | [Desktop](screenshots/desktop-events.png) | [Mobile](screenshots/mobile-events.png) |
+| Mobile menu and filters | — | [Menu](screenshots/mobile-menu.png), [Filters](screenshots/mobile-filters.png) |
 | Ticket booking | [Desktop](screenshots/desktop-booking.png) | [Mobile](screenshots/mobile-booking.png) |
 | Confirmed QR ticket | [Desktop](screenshots/desktop-ticket.png) | [Mobile](screenshots/mobile-ticket.png) |
 | My Bookings | [Desktop](screenshots/desktop-my-bookings.png) | [Mobile](screenshots/mobile-my-bookings.png) |
-| Admin console | [Desktop](screenshots/desktop-admin.png) | [Mobile](screenshots/mobile-admin.png) |
+| Cancellation | [Desktop](screenshots/desktop-cancel-booking.png) | [Mobile](screenshots/mobile-cancel-booking.png) |
+| Cancelled ticket | [Desktop](screenshots/desktop-cancelled-ticket.png) | [Mobile](screenshots/mobile-cancelled-ticket.png) |
+| Manage events | [Desktop](screenshots/desktop-admin.png) | [Mobile](screenshots/mobile-admin.png) |
+| Create an event | [Desktop](screenshots/desktop-create-event.png) | [Mobile](screenshots/mobile-create-event.png) |
+| Edit an event | [Desktop](screenshots/desktop-edit-event.png) | [Mobile](screenshots/mobile-edit-event.png) |
+| Add seats | [Desktop](screenshots/desktop-add-seats.png) | [Mobile](screenshots/mobile-add-seats.png) |
+| Delete an event | [Desktop](screenshots/desktop-delete-event.png) | [Mobile](screenshots/mobile-delete-event.png) |
 | Event details | [Desktop](screenshots/desktop-event-detail.png) | [Mobile](screenshots/mobile-event-detail.png) |
+| Event unavailable | [Desktop](screenshots/desktop-event-unavailable.png) | [Mobile](screenshots/mobile-event-unavailable.png) |
+| Access denied | [Desktop](screenshots/desktop-access-denied.png) | [Mobile](screenshots/mobile-access-denied.png) |
+| Page not found | [Desktop](screenshots/desktop-not-found.png) | [Mobile](screenshots/mobile-not-found.png) |
 
 ## Deployment and submission
 
@@ -180,5 +195,7 @@ Prices are in INR and the demo stops at ticket confirmation. Discovery returns a
 ChatGPT supported the planning conversation that produced the project instructions. Codex used the assessment PDF and those instructions to implement Afterlight. The main Codex chat handled the API and PostgreSQL behavior. Separate Codex agent conversations handled the frontend, deployment documentation and Playwright verification. The frontend agent used ImageGen to create the original hero and event photography-style artwork. Playwright captured the running application separately for verification.
 
 The AI workflow let the browser, API and documentation work progress in parallel around a shared contract. Platform assumptions still needed verification. Windows sandbox restrictions blocked the first PDF extraction and dependency installation attempts. The app and tests used native PostgreSQL. Git checkpoints, assertions against real database state and browser tests provide evidence for the work that was executed.
+
+For the redesign, Codex split work across discovery, administration and browser verification, then integrated the shared design system and booking flows. The browser run exposed a missing favicon, and screenshot review caught a cramped mobile search field and a price-prefix alignment issue. Those findings informed changes beyond the initial implementation.
 
 The owner should review this account and add their personal reflection before submitting. A useful interview discussion is how booking and cancellation preserve inventory under contention, why the access token stays in memory, and what the test and commit history verifies. Original session exports are tracked in the [session inventory](prompts/manifest.md).

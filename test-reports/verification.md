@@ -90,3 +90,21 @@ On 13 December 2026 the Red checkpoint `72283ca` reproduced two API failures and
 Both applications passed `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd run build`. Tests used isolated native PostgreSQL. The first browser pass timed out in the desktop booking journey while the new detail flow passed on both layouts. A fresh-schema rerun passed every browser case. Desktop and mobile Playwright checks verified description editing, direct reload, artwork and layout. The frontend integration suite exercised booking from the detail page.
 
 The additive Prisma migration ran against Supabase. The description column was readable for all six existing event records. A read-only live check through the restarted local app matched an existing Supabase event and verified that the same endpoint returns `401` when signed out.
+
+## Complete UI/UX redesign
+
+**Date** 13 December 2026. **Environment** Windows, Node.js 22.14.0, npm 10.9.2, native PostgreSQL 17.7 and Microsoft Edge 159.0.4402.55. All mutable checks used isolated loopback test databases.
+
+| Verification | Command | Result |
+| --- | --- | --- |
+| Backend integration and unit tests | `npm.cmd run coverage -- --reporter=dot` in `backend` | 50 passed, 94.10% line coverage |
+| Frontend integration and unit tests | `npm.cmd run test:coverage -- --reporter=dot` in `frontend` | 33 passed, 85.95% line coverage |
+| Lint, types and production bundles | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` in both apps | Passed |
+| Browser journeys and reflow | `npm.cmd run test:e2e` in `frontend` | 9 passed |
+| Final mobile filter sheet | `npm.cmd run test:e2e -- --project mobile -g "keeps search context"` | 1 targeted rerun passed |
+
+The pre-redesign archive passed all six original browser cases. The Red commit `2fb7fba` reproduced 15 missing behaviors and confirmed the existing open-redirect guard. The first integrated browser run caught a missing favicon and a responsive test that assumed sign-in would always open Explore. The favicon now ships with the frontend. The test now verifies return to the protected bookings route. Rendered review also led to stronger search and select boundaries, inline required markers, corrected price-prefix spacing and a persistent event editor header.
+
+The final browser suite checked eight journeys across desktop and Pixel 7, plus one reflow scenario. It performed 136 reflow checks across 17 views at 320, 375, 390, 768, 1024, 1440 and 1920 CSS px. The eighth layout used 720 × 500 CSS px to represent reflow at 200% zoom on a 1440 × 1000 viewport. Browser-native zoom remains unverified. Automated axe checks on captured views used WCAG 2.0, 2.1 and 2.2 A/AA tags. The browser also exercised keyboard menu and modal behavior, real bookings and cancellations, QR decoding, session restoration, protected navigation and admin CRUD.
+
+A read-only Edge smoke test against the running Supabase-backed app verified the redesign on all six saved event pages with their linked images. Browser-computed contrast measured 6.36:1 for primary action text and 3.54:1 for the search control boundary. [Before and after screenshots](../README.md#screenshots)
