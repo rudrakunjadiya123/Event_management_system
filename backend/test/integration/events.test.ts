@@ -30,6 +30,20 @@ describe('event lifecycle', () => {
     await admin.remove(id).expect(404);
   });
 
+  test('generates distinct event codes when an admin omits the code', async () => {
+    const admin = events((await member('ADMIN')).authorization);
+    const input: Partial<typeof eventInput> = { ...eventInput };
+    delete input.eventCode;
+
+    const responses = await Promise.all([admin.create(input), admin.create(input)]);
+    expect(responses.map(({ status }) => status)).toEqual([201, 201]);
+    const codes = responses.map((response) => response.body.event.eventCode as string);
+    expect(new Set(codes).size).toBe(2);
+    expect(codes.every((code) => /^EVT-[A-F0-9]{28}$/.test(code))).toBe(true);
+    const records = await db.event.findMany({ select: { eventCode: true } });
+    expect(records.map(({ eventCode }) => eventCode)).toEqual(expect.arrayContaining(codes));
+  });
+
   test('rejects duplicate codes on create and update, including case variants', async () => {
     const existing = await storedEvent();
     const other = await storedEvent({ eventCode: 'HALL-002' });
